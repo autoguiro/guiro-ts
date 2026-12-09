@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # The binary and the conformance suite of the hangui release named in
+      # HANGUI_VERSION (contracts.md §11.5); checksums.json goes into the build.
+      - run: node scripts/fetch-release.mjs
+      - run: npm test
+      - name: examples on the fixture
+        if: matrix.node == 22
+        shell: bash
+        run: |
+          export HANGUI_BIN="$PWD/.hangui/hangui$([ "$RUNNER_OS" = Windows ] && echo .exe)"
+          export HANGUI_FIXTURE="$PWD/.hangui/conformance/fixtures/sample-app.json"
+          node --test examples/node-test/sample.test.mjs
+          (cd examples/vitest && npm install --no-audit --no-fund && npx vitest run)
+          (cd examples/jest && npm install --no-audit --no-fund && npx jest)
+      - name: npm pack contents
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm pack --dry-run

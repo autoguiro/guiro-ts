@@ -5,3 +5,4 @@ dist/
 .hangui/
 hangui-report/
 checksums.json
+examples/*/package-lock.json

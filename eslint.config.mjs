@@ -26,6 +26,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ["examples/jest/**/*.js"],
+    languageOptions: {
+      globals: { describe: "readonly", test: "readonly", expect: "readonly", beforeAll: "readonly", afterAll: "readonly", beforeEach: "readonly", afterEach: "readonly" },
+    },
+  },
+  {
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },

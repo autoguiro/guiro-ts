@@ -1,0 +1,12 @@
+{
+  "name": "hangui-example-vitest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "hangui": "file:../..",
+    "vitest": "^3.0.0"
+  }
+}

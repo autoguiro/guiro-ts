@@ -1,0 +1,11 @@
+{
+  "name": "hangui-example-jest",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "hangui": "file:../..",
+    "jest": "^29.7.0"
+  }
+}
