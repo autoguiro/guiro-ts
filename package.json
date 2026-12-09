@@ -1,0 +1,96 @@
+{
+  "name": "hangui",
+  "version": "0.1.0",
+  "description": "Drive any desktop GUI from tests: TypeScript/JavaScript client for the hangui HTTP API",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/insigmo/hangui-js.git"
+  },
+  "homepage": "https://github.com/insigmo/hangui-js#readme",
+  "keywords": [
+    "gui",
+    "testing",
+    "accessibility",
+    "automation",
+    "desktop",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./global-setup": {
+      "import": {
+        "types": "./dist/global-setup.d.ts",
+        "default": "./dist/global-setup.js"
+      },
+      "require": {
+        "types": "./dist/global-setup.d.cts",
+        "default": "./dist/global-setup.cjs"
+      }
+    },
+    "./global-teardown": {
+      "import": {
+        "types": "./dist/global-teardown.d.ts",
+        "default": "./dist/global-teardown.js"
+      },
+      "require": {
+        "types": "./dist/global-teardown.d.cts",
+        "default": "./dist/global-teardown.cjs"
+      }
+    },
+    "./test": {
+      "import": {
+        "types": "./dist/test.d.ts",
+        "default": "./dist/test.js"
+      },
+      "require": {
+        "types": "./dist/test.d.cts",
+        "default": "./dist/test.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "hangui": "dist/cli.cjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "HANGUI_VERSION"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "node scripts/generate.mjs && tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "npm run build && node scripts/test.mjs",
+    "release:local": "node scripts/fetch-release.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/node": "^18.19.0",
+    "eslint": "^9.17.0",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.1"
+  }
+}
