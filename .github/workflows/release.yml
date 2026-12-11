@@ -1,0 +1,71 @@
+# Publishes the package to npm on a tag vX.Y.Z (guiro batch 21 task 5).
+#
+# The tag, GUIRO_VERSION and package.json must agree, and the guiro release
+# of the same version must exist: its checksums.json is embedded in the
+# package (contracts.md §11.6), and every download address in it must answer.
+#
+# npm: trusted publishing (OIDC, with provenance) once the package exists —
+# on npmjs.com, package "guiro" → Settings → Trusted publisher → GitHub
+# Actions, organization autoguiro, repository guiro-ts, workflow release.yml,
+# environment npm. The very first publish needs a token: an npm automation
+# token in the repository secret NPM_TOKEN (delete it once trusted
+# publishing is set up).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/guiro
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          # npm 11.5+ for trusted publishing.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Versions agree
+        run: |
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          pkg="$(node -p 'require("./package.json").version')"
+          [ "v$v" = "$GITHUB_REF_NAME" ] && [ "$pkg" = "$v" ] || {
+            echo "tag $GITHUB_REF_NAME, GUIRO_VERSION $v, package.json $pkg" >&2; exit 1; }
+
+      - run: npm ci
+
+      - name: checksums.json of the guiro release, every binary answers
+        run: |
+          node scripts/fetch-release.mjs
+          v="$(tr -d '[:space:]' < GUIRO_VERSION)"
+          base="https://github.com/autoguiro/guiro/releases/download/v$v"
+          for name in $(jq -r 'keys[]' checksums.json); do
+            gz="$base/${name%.exe}.gz"
+            curl -fsSIL -o /dev/null "$gz" && echo "200 $gz"
+          done
+
+      - name: Build and test
+        run: npm test
+
+      - name: The package carries the table
+        run: |
+          npm pack
+          tar -xzf guiro-*.tgz
+          n="$(grep -rhoE '"(linux|windows|macos)-(x86_64|arm64)": *"[0-9a-f]{64}"' package/dist --include='*.js' | cut -d'"' -f2 | sort -u | wc -l)"
+          [ "$n" -eq 6 ] || { echo "expected 6 checksums in dist, found $n" >&2; exit 1; }
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --provenance --access public
