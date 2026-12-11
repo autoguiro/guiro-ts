@@ -5,9 +5,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/insigmo/guiro-js.git"
+    "url": "git+https://github.com/autoguiro/guiro-ts.git"
   },
-  "homepage": "https://github.com/insigmo/guiro-js#readme",
+  "homepage": "https://github.com/autoguiro/guiro-ts#readme",
   "keywords": [
     "gui",
     "testing",

@@ -9,7 +9,7 @@ export const DEFAULT_PORT = 7357;
 export const DEFAULT_TIMEOUT_MS = 5000;
 export const DEFAULT_START_TIMEOUT_MS = 10_000;
 export const DEFAULT_DOWNLOAD_TIMEOUT_MS = 120_000;
-export const DEFAULT_DOWNLOAD_BASE = "https://github.com/insigmo/guiro/releases/download";
+export const DEFAULT_DOWNLOAD_BASE = "https://github.com/autoguiro/guiro/releases/download";
 
 export interface AddressOptions {
   /** Full address, `http://127.0.0.1:7357`. Wins over `port`. */

@@ -1,5 +1,5 @@
 // guiro — drive any desktop GUI from tests through `guiro serve`.
-// Contract: https://github.com/insigmo/guiro/blob/v0.1.0/docs/plan/contracts.md §10, §11.
+// Contract: https://github.com/autoguiro/guiro/blob/v0.1.0/docs/plan/contracts.md §10, §11.
 
 export {
   App,

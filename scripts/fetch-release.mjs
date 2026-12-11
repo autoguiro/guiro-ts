@@ -26,7 +26,7 @@ const opt = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const version = opt("--version") ?? readFileSync(join(root, "GUIRO_VERSION"), "utf8").trim();
-const from = opt("--from") ?? "https://github.com/insigmo/guiro/releases/download";
+const from = opt("--from") ?? "https://github.com/autoguiro/guiro/releases/download";
 
 const os = { linux: "linux", win32: "windows", darwin: "macos" }[process.platform];
 const arch = { x64: "x86_64", arm64: "arm64" }[process.arch];
