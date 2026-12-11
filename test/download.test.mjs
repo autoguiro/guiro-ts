@@ -15,7 +15,7 @@ import { gzipSync } from "node:zlib";
 import { after, before, describe, test } from "node:test";
 
 import { VERSION } from "guiro";
-import { platformKey, proxyFor } from "../dist/internal.js";
+import { CHECKSUMS, platformKey, proxyFor } from "../dist/internal.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const runner = join(here, "helpers", "run.mjs");
@@ -279,12 +279,20 @@ describe("binary download (§11.6)", () => {
   test("npx guiro fetch: the path on stdout; a package without a table refuses to download", async () => {
     const cache = tempDir("cli");
     const target = join(cache, "guiro", VERSION, `guiro${exe}`);
-    const none = await run([cli, "fetch"], childEnv({ GUIRO_CACHE_DIR: cache }));
-    assert.equal(none.code, 1);
-    assert.match(none.stderr, /binary_not_found: this build of the SDK has no sha256 table/);
-
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(realBinary, target);
+    if (CHECKSUMS[key]) {
+      // A release build: the embedded table names the real binary, which the
+      // fake release serves, so fetch downloads it.
+      const fetched = await run([cli, "fetch"], childEnv({ GUIRO_CACHE_DIR: cache }));
+      assert.equal(fetched.code, 0, fetched.stderr);
+      assert.equal(fetched.stdout.trim(), target);
+      assert.match(fetched.stderr, /sha256 ok/);
+    } else {
+      const none = await run([cli, "fetch"], childEnv({ GUIRO_CACHE_DIR: cache }));
+      assert.equal(none.code, 1);
+      assert.match(none.stderr, /binary_not_found: this build of the SDK has no sha256 table/);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(realBinary, target);
+    }
     const ok = await run([cli, "fetch"], childEnv({ GUIRO_CACHE_DIR: cache }));
     assert.equal(ok.code, 0, ok.stderr);
     assert.equal(ok.stdout.trim(), target);
