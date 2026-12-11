@@ -22,7 +22,7 @@ export async function download(url: string, timeoutMs: number): Promise<Download
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const left = deadline - Date.now();
-    if (left <= 0) throw new Error(`timed out after ${timeoutMs} ms (HANGUI_DOWNLOAD_TIMEOUT_MS)`);
+    if (left <= 0) throw new Error(`timed out after ${timeoutMs} ms (GUIRO_DOWNLOAD_TIMEOUT_MS)`);
     const res = await get(current, left, timeoutMs);
     const status = res.statusCode ?? 0;
     if (status >= 300 && status < 400 && res.headers.location) {
@@ -44,7 +44,7 @@ function readAll(res: IncomingMessage, leftMs: number, totalMs: number): Promise
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     const timer = setTimeout(() => {
-      res.destroy(new Error(`timed out after ${totalMs} ms (HANGUI_DOWNLOAD_TIMEOUT_MS)`));
+      res.destroy(new Error(`timed out after ${totalMs} ms (GUIRO_DOWNLOAD_TIMEOUT_MS)`));
     }, Math.max(1, leftMs));
     res.on("data", (c: Buffer) => chunks.push(c));
     res.on("end", () => {
@@ -69,7 +69,7 @@ function get(url: string, leftMs: number, totalMs: number): Promise<IncomingMess
     let req: ClientRequest;
     const fail = (e: Error) => reject(e);
     const timer = setTimeout(() => {
-      req?.destroy(new Error(`timed out after ${totalMs} ms (HANGUI_DOWNLOAD_TIMEOUT_MS)`));
+      req?.destroy(new Error(`timed out after ${totalMs} ms (GUIRO_DOWNLOAD_TIMEOUT_MS)`));
     }, Math.max(1, leftMs));
     const done = (res: IncomingMessage) => {
       clearTimeout(timer);
@@ -79,7 +79,7 @@ function get(url: string, leftMs: number, totalMs: number): Promise<IncomingMess
       clearTimeout(timer);
       fail(e);
     };
-    const headers = { "User-Agent": "hangui-js", "Accept-Encoding": "identity" };
+    const headers = { "User-Agent": "guiro-js", "Accept-Encoding": "identity" };
     if (!proxy) {
       const request = target.protocol === "https:" ? httpsRequest : httpRequest;
       req = request(target, { method: "GET", headers, agent: false }, done);

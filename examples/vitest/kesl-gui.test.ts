@@ -5,12 +5,12 @@
 
 import { existsSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { useApp } from "hangui/test";
+import { useApp } from "guiro/test";
 
 const KESL_GUI = process.env.KESL_GUI ?? "/opt/kaspersky/kesl/libexec/kesl-gui";
 
-describe.runIf(!process.env.HANGUI_FIXTURE && existsSync(KESL_GUI))("kesl-gui", () => {
-  // Screenshot and text tree go to hangui-report/ when a test fails.
+describe.runIf(!process.env.GUIRO_FIXTURE && existsSync(KESL_GUI))("kesl-gui", () => {
+  // Screenshot and text tree go to guiro-report/ when a test fails.
   const kesl = useApp(KESL_GUI, { probe: "qt5", timeout: 20_000, hooks: { beforeAll, afterAll, beforeEach } });
 
   test("View opens Protection Center", async () => {

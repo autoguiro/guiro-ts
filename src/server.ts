@@ -1,4 +1,4 @@
-// Starting `hangui serve` (contracts.md §10.1, §11.2): `--exit-with <our pid>`
+// Starting `guiro serve` (contracts.md §10.1, §11.2): `--exit-with <our pid>`
 // so a crashed test run leaves no server; stdout gives one ready line; stderr
 // goes to a log file, never to a pipe nobody reads.
 
@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { readStateToken } from "./config.js";
-import { errorFromBody, isErrorBody, ServerStartFailedError, type HanguiError } from "./errors.js";
+import { errorFromBody, isErrorBody, ServerStartFailedError, type GuiroError } from "./errors.js";
 
 export interface SpawnOptions {
   binary: string;
@@ -38,9 +38,9 @@ interface ReadyLine {
   state_file?: string;
 }
 
-/** Start `hangui serve` and wait for its ready line. */
+/** Start `guiro serve` and wait for its ready line. */
 export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
-  const logDir = join(tmpdir(), "hangui-js");
+  const logDir = join(tmpdir(), "guiro-js");
   mkdirSync(logDir, { recursive: true });
   const logPath = join(logDir, `serve-${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}.log`);
   const logFd = openSync(logPath, "a");
@@ -58,7 +58,7 @@ export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
   return new Promise<SpawnedServer>((resolve, reject) => {
     let buffered = "";
     let settled = false;
-    const finish = (err: HanguiError | undefined, server?: SpawnedServer) => {
+    const finish = (err: GuiroError | undefined, server?: SpawnedServer) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -80,7 +80,7 @@ export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
       finish(
         new ServerStartFailedError("server_start_failed", {
           detail: `\`${opts.binary} ${args.join(" ")}\` printed no ready line in ${opts.startTimeoutMs} ms`,
-          fix: `see its log ${logPath}; raise HANGUI_START_TIMEOUT_MS on a slow machine`,
+          fix: `see its log ${logPath}; raise GUIRO_START_TIMEOUT_MS on a slow machine`,
         }),
       );
     }, opts.startTimeoutMs);
@@ -92,7 +92,7 @@ export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
       finish(
         new ServerStartFailedError("server_start_failed", {
           detail: `cannot run ${opts.binary}: ${err.message}`,
-          fix: "check the path and that the file is executable (HANGUI_BIN)",
+          fix: "check the path and that the file is executable (GUIRO_BIN)",
           cause: err,
         }),
       );
@@ -111,8 +111,8 @@ export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
       } catch {
         finish(
           new ServerStartFailedError("server_start_failed", {
-            detail: `unexpected first line from hangui serve: ${line.slice(0, 200)}`,
-            fix: `is ${opts.binary} hangui? See its log ${logPath}`,
+            detail: `unexpected first line from guiro serve: ${line.slice(0, 200)}`,
+            fix: `is ${opts.binary} guiro? See its log ${logPath}`,
           }),
         );
         return;
@@ -120,7 +120,7 @@ export function spawnServer(opts: SpawnOptions): Promise<SpawnedServer> {
       if (ready.event !== "listening" || typeof ready.url !== "string") {
         finish(
           new ServerStartFailedError("server_start_failed", {
-            detail: `unexpected ready line from hangui serve: ${line.slice(0, 200)}`,
+            detail: `unexpected ready line from guiro serve: ${line.slice(0, 200)}`,
             fix: `see its log ${logPath}`,
           }),
         );
@@ -147,7 +147,7 @@ function startError(
   code: number | null,
   signal: string | null,
   logPath: string,
-): HanguiError {
+): GuiroError {
   let lines: string[] = [];
   try {
     lines = readFileSync(logPath, "utf8").split(/\r?\n/).filter((l) => l.trim());

@@ -1,11 +1,11 @@
 {
-  "name": "hangui-example-jest",
+  "name": "guiro-example-jest",
   "private": true,
   "scripts": {
     "test": "jest"
   },
   "devDependencies": {
-    "hangui": "file:../..",
+    "guiro": "file:../..",
     "jest": "^29.7.0"
   }
 }

@@ -1,4 +1,4 @@
-// hangui/global-setup and hangui/test: one server for the run handed to
+// guiro/global-setup and guiro/test: one server for the run handed to
 // workers through the environment; per-file fixtures through any runner's
 // hooks; screenshot and tree of the application when a test fails.
 
@@ -8,12 +8,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, describe, test } from "node:test";
 
-import { App, isRunning, start } from "hangui";
-import { hanguiGlobalSetup } from "hangui/global-setup";
-import globalTeardown from "hangui/global-teardown";
-import { captureFailure, useApp, useHangui, withArtifacts } from "hangui/test";
+import { App, isRunning, start } from "guiro";
+import { guiroGlobalSetup } from "guiro/global-setup";
+import globalTeardown from "guiro/global-teardown";
+import { captureFailure, useApp, useGuiro, withArtifacts } from "guiro/test";
 
-const fixture = join(resolve(process.env.HANGUI_CONFORMANCE), "fixtures", "sample-app.json");
+const fixture = join(resolve(process.env.GUIRO_CONFORMANCE), "fixtures", "sample-app.json");
 
 function fakeHooks() {
   const fns = { beforeAll: [], afterAll: [], beforeEach: [], afterEach: [] };
@@ -22,23 +22,23 @@ function fakeHooks() {
 }
 
 describe("global setup", () => {
-  const saved = { url: process.env.HANGUI_URL, token: process.env.HANGUI_TOKEN };
+  const saved = { url: process.env.GUIRO_URL, token: process.env.GUIRO_TOKEN };
   after(() => {
-    for (const [k, v] of [["HANGUI_URL", saved.url], ["HANGUI_TOKEN", saved.token]]) {
+    for (const [k, v] of [["GUIRO_URL", saved.url], ["GUIRO_TOKEN", saved.token]]) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
   });
 
   test("starts a server, exports it to workers, teardown stops it", async () => {
-    const teardown = await hanguiGlobalSetup({ port: 0, fixture });
-    const url = process.env.HANGUI_URL;
+    const teardown = await guiroGlobalSetup({ port: 0, fixture });
+    const url = process.env.GUIRO_URL;
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
-    assert.ok(process.env.HANGUI_TOKEN);
+    assert.ok(process.env.GUIRO_TOKEN);
 
-    // A worker: useHangui() connects to it and does not stop it.
+    // A worker: useGuiro() connects to it and does not stop it.
     const { hooks, fns } = fakeHooks();
-    const h = useHangui({ hooks });
+    const h = useGuiro({ hooks });
     assert.equal(fns.beforeAll.length, 1);
     assert.equal(fns.afterAll.length, 1);
     assert.throws(() => h.client, /not set up yet/);
@@ -57,19 +57,19 @@ describe("global setup", () => {
   });
 });
 
-describe("useHangui without global setup", () => {
+describe("useGuiro without global setup", () => {
   test("own server, stopped in teardown; no hooks — call setup/teardown yourself", async () => {
-    const saved = process.env.HANGUI_URL;
-    delete process.env.HANGUI_URL;
+    const saved = process.env.GUIRO_URL;
+    delete process.env.GUIRO_URL;
     try {
-      const h = useHangui({ port: 0, fixture, hooks: {} });
+      const h = useGuiro({ port: 0, fixture, hooks: {} });
       const client = await h.setup();
       assert.equal(await h.setup(), client, "setup is idempotent");
       assert.equal(client.ownsServer, true);
       await h.teardown();
       assert.equal(await isRunning(client.url), false);
     } finally {
-      if (saved !== undefined) process.env.HANGUI_URL = saved;
+      if (saved !== undefined) process.env.GUIRO_URL = saved;
     }
   });
 
@@ -86,7 +86,7 @@ describe("useHangui without global setup", () => {
 });
 
 describe("failure artifacts", () => {
-  const dir = mkdtempSync(join(tmpdir(), "hangui-js-report-"));
+  const dir = mkdtempSync(join(tmpdir(), "guiro-js-report-"));
   after(() => rmSync(dir, { recursive: true, force: true }));
 
   test("captureFailure writes the screenshot and the text tree", async () => {
@@ -101,11 +101,11 @@ describe("failure artifacts", () => {
       const failing = withArtifacts(app, "wrapped", async () => {
         await h.locator('button[name="Nope"]').invoke({ timeout: 0 });
       });
-      process.env.HANGUI_REPORT_DIR = dir;
+      process.env.GUIRO_REPORT_DIR = dir;
       try {
         await assert.rejects(failing(), (e) => e.code === "not_found", "the test's error is rethrown");
       } finally {
-        delete process.env.HANGUI_REPORT_DIR;
+        delete process.env.GUIRO_REPORT_DIR;
       }
       assert.ok(existsSync(join(dir, "wrapped.png")));
       assert.ok(existsSync(join(dir, "wrapped.txt")));

@@ -1,5 +1,5 @@
-// The hangui conformance suite (contracts.md §11.5), run by the rules of its
-// README.md against `hangui serve --port 0 --fixture …`, started through the
+// The guiro conformance suite (contracts.md §11.5), run by the rules of its
+// README.md against `guiro serve --port 0 --fixture …`, started through the
 // SDK's own start(). Requests go through the SDK's transport (rawRequest).
 
 import assert from "node:assert/strict";
@@ -8,10 +8,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { start } from "hangui";
+import { start } from "guiro";
 import { rawRequest } from "../dist/internal.js";
 
-const suiteDir = resolve(process.env.HANGUI_CONFORMANCE);
+const suiteDir = resolve(process.env.GUIRO_CONFORMANCE);
 const suite = JSON.parse(readFileSync(join(suiteDir, "cases.json"), "utf8"));
 const fixture = join(suiteDir, suite.fixture);
 
@@ -86,10 +86,10 @@ describe("conformance", () => {
     // Finishing: shutdown answers 200, the server exits, the state file is gone.
     const stateFile = join(
       process.platform === "win32"
-        ? join(process.env.LOCALAPPDATA, "hangui", "run")
+        ? join(process.env.LOCALAPPDATA, "guiro", "run")
         : process.env.XDG_RUNTIME_DIR
-          ? join(process.env.XDG_RUNTIME_DIR, "hangui")
-          : join(process.env.TMPDIR ?? "/tmp", `hangui-${process.getuid()}`),
+          ? join(process.env.XDG_RUNTIME_DIR, "guiro")
+          : join(process.env.TMPDIR ?? "/tmp", `guiro-${process.getuid()}`),
       `serve-${port}.json`,
     );
     assert.ok(existsSync(stateFile), `state file ${stateFile} exists while the server runs`);
@@ -140,7 +140,7 @@ describe("conformance", () => {
     test(`process: ${p.name}`, async () => {
       const args = p.args.map((a) => a.replaceAll("{port}", String(port)).replaceAll("{fixture}", fixture));
       const { code, stderr } = await new Promise((done, fail) => {
-        const child = spawn(process.env.HANGUI_BIN, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+        const child = spawn(process.env.GUIRO_BIN, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
         let err = "";
         child.stderr.setEncoding("utf8");
         child.stderr.on("data", (d) => (err += d));

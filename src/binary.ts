@@ -1,7 +1,7 @@
-// Finding or downloading the hangui binary (contracts.md §11.6, D19):
-// explicit → HANGUI_BIN → PATH → cache → download from the release of the same
+// Finding or downloading the guiro binary (contracts.md §11.6, D19):
+// explicit → GUIRO_BIN → PATH → cache → download from the release of the same
 // version, checked against the sha256 table built into this package. Every
-// step is reported on stderr with the `hangui:` prefix.
+// step is reported on stderr with the `guiro:` prefix.
 
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
@@ -22,11 +22,11 @@ const gunzipAsync = promisify(gunzip);
 export interface EnsureBinaryOptions {
   /** Path to the binary; skips the search. Missing file → `binary_not_found`. */
   binary?: string;
-  /** `false` forbids downloading (as `HANGUI_DOWNLOAD=0`). */
+  /** `false` forbids downloading (as `GUIRO_DOWNLOAD=0`). */
   download?: boolean;
-  /** `<cache>` folder (as `HANGUI_CACHE_DIR`). */
+  /** `<cache>` folder (as `GUIRO_CACHE_DIR`). */
   cacheDir?: string;
-  /** Release base address (as `HANGUI_DOWNLOAD_URL`). */
+  /** Release base address (as `GUIRO_DOWNLOAD_URL`). */
   downloadUrl?: string;
   /**
    * The sha256 table, `<os>-<arch>` → hex, instead of the one built into the
@@ -38,9 +38,9 @@ export interface EnsureBinaryOptions {
 const EXE = process.platform === "win32" ? ".exe" : "";
 let announced = false;
 
-/** Write one `hangui:` line to stderr (contracts.md §11.6 p. 5). */
+/** Write one `guiro:` line to stderr (contracts.md §11.6 p. 5). */
 export function say(line: string): void {
-  process.stderr.write(`hangui: ${line}\n`);
+  process.stderr.write(`guiro: ${line}\n`);
 }
 
 function announceUse(path: string, version: string): void {
@@ -58,27 +58,27 @@ export function platformKey(): { os?: string; arch?: string } {
 
 /** Path of the binary in the cache (contracts.md §11.6 p. 3). */
 export function cachedBinaryPath(cacheDir?: string): string {
-  return join(cacheRoot(cacheDir), "hangui", VERSION, `hangui${EXE}`);
+  return join(cacheRoot(cacheDir), "guiro", VERSION, `guiro${EXE}`);
 }
 
 /** Release address of the binary for this machine (contracts.md §11.6 p. 4). */
 export function releaseUrl(os: string, arch: string, base?: string): string {
-  return `${downloadBase(base)}/v${VERSION}/hangui-${VERSION}-${os}-${arch}.gz`;
+  return `${downloadBase(base)}/v${VERSION}/guiro-${VERSION}-${os}-${arch}.gz`;
 }
 
 /**
- * Path to a hangui binary this SDK can run: found or downloaded by
+ * Path to a guiro binary this SDK can run: found or downloaded by
  * contracts.md §11.6. Does not start a server.
  */
 export async function ensureBinary(opts: EnsureBinaryOptions = {}): Promise<string> {
   // 1. Explicit: the path as is, never replaced by a download.
-  const explicit = opts.binary ?? (process.env.HANGUI_BIN || undefined);
+  const explicit = opts.binary ?? (process.env.GUIRO_BIN || undefined);
   if (explicit) {
     const path = resolve(explicit);
     if (!isFile(path)) {
       throw new BinaryNotFoundError("binary_not_found", {
-        detail: `${opts.binary ? "binary" : "HANGUI_BIN"} points to ${path}, and there is no file there`,
-        fix: `fix the path, or unset ${opts.binary ? "the binary option" : "HANGUI_BIN"} to let the SDK find or download hangui ${VERSION}`,
+        detail: `${opts.binary ? "binary" : "GUIRO_BIN"} points to ${path}, and there is no file there`,
+        fix: `fix the path, or unset ${opts.binary ? "the binary option" : "GUIRO_BIN"} to let the SDK find or download guiro ${VERSION}`,
       });
     }
     return path;
@@ -102,17 +102,17 @@ export async function ensureBinary(opts: EnsureBinaryOptions = {}): Promise<stri
 async function searchPath(): Promise<string | undefined> {
   const dirs = (process.env.PATH ?? process.env.Path ?? "").split(delimiter).filter(Boolean);
   for (const dir of dirs) {
-    const candidate = join(dir, `hangui${EXE}`);
-    // Only a native executable: npm puts this package's own `hangui` script
-    // (the CLI of `npx hangui fetch`) on PATH too.
+    const candidate = join(dir, `guiro${EXE}`);
+    // Only a native executable: npm puts this package's own `guiro` script
+    // (the CLI of `npx guiro fetch`) on PATH too.
     if (!isFile(candidate) || !isNativeExecutable(candidate)) continue;
     const info = await versionOf(candidate);
     if (info && info.protocol === PROTOCOL) {
       announceUse(candidate, info.version);
       return candidate;
     }
-    const found = info ? `hangui ${info.version} (protocol ${info.protocol})` : "a hangui that does not answer `version --format json`";
-    say(`${candidate} is ${found}; this SDK needs protocol ${PROTOCOL} — using hangui ${VERSION} from the cache or a download`);
+    const found = info ? `guiro ${info.version} (protocol ${info.protocol})` : "a guiro that does not answer `version --format json`";
+    say(`${candidate} is ${found}; this SDK needs protocol ${PROTOCOL} — using guiro ${VERSION} from the cache or a download`);
     return undefined;
   }
   return undefined;
@@ -142,22 +142,22 @@ async function downloadBinary(target: string, opts: EnsureBinaryOptions): Promis
   const here = `${os ?? process.platform}-${arch ?? process.arch}`;
   if (!os || !arch || (available.length > 0 && !table[`${os}-${arch}`])) {
     throw new BinaryNotFoundError("binary_not_found", {
-      detail: `hangui ${VERSION} has no build for ${here}; builds: ${available.join(", ") || "none"}`,
-      fix: "build hangui for this machine and set HANGUI_BIN to it",
+      detail: `guiro ${VERSION} has no build for ${here}; builds: ${available.join(", ") || "none"}`,
+      fix: "build guiro for this machine and set GUIRO_BIN to it",
     });
   }
   const url = releaseUrl(os, arch, opts.downloadUrl);
   if (!downloadAllowed(opts.download)) {
     throw new BinaryNotFoundError("binary_not_found", {
-      detail: `hangui not found (HANGUI_BIN, PATH, cache) and downloading is off (HANGUI_DOWNLOAD=0)`,
-      fix: `download ${url}, unpack it (gzip) to ${target}, or set HANGUI_BIN to a hangui ${VERSION} binary`,
+      detail: `guiro not found (GUIRO_BIN, PATH, cache) and downloading is off (GUIRO_DOWNLOAD=0)`,
+      fix: `download ${url}, unpack it (gzip) to ${target}, or set GUIRO_BIN to a guiro ${VERSION} binary`,
     });
   }
   const expected = table[`${os}-${arch}`];
   if (!expected) {
     throw new BinaryNotFoundError("binary_not_found", {
-      detail: `this build of the SDK has no sha256 table (it was built before hangui ${VERSION} was released), so it cannot check a download`,
-      fix: `set HANGUI_BIN to a hangui ${VERSION} binary, or put one on PATH or at ${target}`,
+      detail: `this build of the SDK has no sha256 table (it was built before guiro ${VERSION} was released), so it cannot check a download`,
+      fix: `set GUIRO_BIN to a guiro ${VERSION} binary, or put one on PATH or at ${target}`,
     });
   }
 
@@ -170,7 +170,7 @@ async function downloadBinary(target: string, opts: EnsureBinaryOptions): Promis
       announceUse(target, VERSION);
       return target;
     }
-    say(`binary not found (HANGUI_BIN, PATH, cache) — downloading ${VERSION} for ${os}-${arch}`);
+    say(`binary not found (GUIRO_BIN, PATH, cache) — downloading ${VERSION} for ${os}-${arch}`);
     say(url);
     say(`  -> ${target}`);
     const started = Date.now();
@@ -190,7 +190,7 @@ async function downloadBinary(target: string, opts: EnsureBinaryOptions): Promis
     if (sha !== expected.toLowerCase()) {
       throw downloadFailed(url, new Error(`sha256 ${sha}, expected ${expected}`), "checksum mismatch");
     }
-    const tmp = join(dir, `.hangui-${process.pid}-${Date.now()}.tmp`);
+    const tmp = join(dir, `.guiro-${process.pid}-${Date.now()}.tmp`);
     try {
       writeFileSync(tmp, binary, { mode: 0o755 });
       chmodSync(tmp, 0o755);
@@ -213,8 +213,8 @@ function downloadFailed(url: string, cause: unknown, what?: string): DownloadFai
   const reason = what ?? (cause instanceof Error ? cause.message : String(cause));
   say(`download failed: ${reason}`);
   return new DownloadFailedError("download_failed", {
-    detail: `cannot get hangui ${VERSION} from ${url}: ${reason}`,
-    fix: "check the network and HTTPS_PROXY/NO_PROXY, or download the file yourself and set HANGUI_BIN",
+    detail: `cannot get guiro ${VERSION} from ${url}: ${reason}`,
+    fix: "check the network and HTTPS_PROXY/NO_PROXY, or download the file yourself and set GUIRO_BIN",
     cause,
   });
 }
@@ -256,7 +256,7 @@ async function lock(path: string, timeoutMs: number): Promise<() => void> {
     }
     if (!waited) {
       waited = true;
-      say(`waiting for another process downloading hangui (${path})`);
+      say(`waiting for another process downloading guiro (${path})`);
     }
     await new Promise((r) => setTimeout(r, 100));
   }

@@ -1,4 +1,4 @@
-// Data shapes of the hangui HTTP API (contracts.md §1–§6, §10). Field names
+// Data shapes of the guiro HTTP API (contracts.md §1–§6, §10). Field names
 // are the JSON names, as the server sends them.
 
 /** Normalized roles (contracts.md §2). */
@@ -144,7 +144,7 @@ export interface Check {
 
 /** `GET /v1/health` (contracts.md §10.3). */
 export interface Health {
-  name: "hangui";
+  name: "guiro";
   version: string;
   protocol: number;
   pid: number;

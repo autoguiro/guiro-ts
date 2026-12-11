@@ -12,7 +12,7 @@ import {
   App,
   connect,
   DisabledError,
-  HanguiError,
+  GuiroError,
   isRunning,
   launch,
   NotFoundError,
@@ -25,10 +25,10 @@ import {
   UnsupportedError,
   UsageError,
   VERSION,
-} from "hangui";
+} from "guiro";
 import { errorFromBody } from "../dist/internal.js";
 
-const suiteDir = resolve(process.env.HANGUI_CONFORMANCE);
+const suiteDir = resolve(process.env.GUIRO_CONFORMANCE);
 const fixture = join(suiteDir, "fixtures", "sample-app.json");
 
 function pngSize(buf) {
@@ -134,7 +134,7 @@ describe("client on a fixture server", () => {
   });
 
   test("screenshot of an element, an application, to a file", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "hangui-js-shot-"));
+    const dir = mkdtempSync(join(tmpdir(), "guiro-js-shot-"));
     try {
       const path = join(dir, "scan.png");
       const png = await h.locator('button[name="Scan"]').screenshot({ path });
@@ -161,7 +161,7 @@ describe("client on a fixture server", () => {
     await assert.rejects(h.find('button[name="Nope"]'), (e) => e instanceof NotFoundError && e.code === "not_found" && e.status === 404);
     const amb = await h.inspect("button", { timeout: 0 }).catch((e) => e);
     assert.ok(amb instanceof AmbiguousError);
-    assert.ok(amb instanceof HanguiError);
+    assert.ok(amb instanceof GuiroError);
     assert.equal(amb.candidates.length, 3);
     assert.match(amb.message, /^ambiguous: /);
     assert.match(amb.message, /candidates:\n {2}- application "sample-app" > window/);
@@ -184,7 +184,7 @@ describe("client on a fixture server", () => {
 
   test("errors: an unknown code is the base type with that code", () => {
     const e = errorFromBody({ error: "brand_new", message: "from a newer server", fix: "upgrade" }, 418);
-    assert.equal(e.constructor, HanguiError);
+    assert.equal(e.constructor, GuiroError);
     assert.equal(e.code, "brand_new");
     assert.equal(e.detail, "from a newer server");
     assert.equal(e.message, "brand_new: from a newer server\nfix: upgrade");
@@ -192,8 +192,8 @@ describe("client on a fixture server", () => {
 
   test("connect: to a running server, token from the state file", async () => {
     const port = Number(new URL(h.url).port);
-    const saved = process.env.HANGUI_TOKEN;
-    delete process.env.HANGUI_TOKEN;
+    const saved = process.env.GUIRO_TOKEN;
+    delete process.env.GUIRO_TOKEN;
     try {
       const c = await connect({ port });
       assert.equal(c.ownsServer, false);
@@ -201,11 +201,11 @@ describe("client on a fixture server", () => {
       await c.close();
       assert.equal(await isRunning({ port }), true, "close() of a connected client leaves the server");
     } finally {
-      if (saved !== undefined) process.env.HANGUI_TOKEN = saved;
+      if (saved !== undefined) process.env.GUIRO_TOKEN = saved;
     }
   });
 
-  test("start on the port of a running hangui connects and does not own it", async () => {
+  test("start on the port of a running guiro connects and does not own it", async () => {
     const port = Number(new URL(h.url).port);
     const c = await start({ port });
     assert.equal(c.ownsServer, false);
@@ -213,16 +213,16 @@ describe("client on a fixture server", () => {
     assert.equal(await isRunning({ port }), true);
   });
 
-  test("HANGUI_URL and HANGUI_TOKEN are read from the environment", async () => {
-    const saved = { url: process.env.HANGUI_URL, token: process.env.HANGUI_TOKEN };
-    process.env.HANGUI_URL = h.url;
-    process.env.HANGUI_TOKEN = h._token();
+  test("GUIRO_URL and GUIRO_TOKEN are read from the environment", async () => {
+    const saved = { url: process.env.GUIRO_URL, token: process.env.GUIRO_TOKEN };
+    process.env.GUIRO_URL = h.url;
+    process.env.GUIRO_TOKEN = h._token();
     try {
       const c = await connect();
       assert.equal(c.url, h.url);
       assert.equal((await c.apps()).length, 1);
     } finally {
-      for (const [k, v] of [["HANGUI_URL", saved.url], ["HANGUI_TOKEN", saved.token]]) {
+      for (const [k, v] of [["GUIRO_URL", saved.url], ["GUIRO_TOKEN", saved.token]]) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;
       }
@@ -237,10 +237,10 @@ describe("lifecycle", () => {
     const e = await connect({ port }).catch((err) => err);
     assert.ok(e instanceof NotRunningError);
     assert.equal(e.code, "not_running");
-    assert.match(e.message, /fix: .*hangui serve.*start\(\)/);
+    assert.match(e.message, /fix: .*guiro serve.*start\(\)/);
   });
 
-  test("isRunning is false for a server that is not hangui", async () => {
+  test("isRunning is false for a server that is not guiro", async () => {
     const srv = createServer((_req, res) => res.end('{"name":"other"}'));
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     try {
@@ -250,24 +250,24 @@ describe("lifecycle", () => {
     }
   });
 
-  test("connect to a hangui with another protocol is protocol_mismatch", async () => {
+  test("connect to a guiro with another protocol is protocol_mismatch", async () => {
     const srv = createServer((_req, res) => {
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ name: "hangui", version: "9.0.0", protocol: PROTOCOL + 1, pid: 1, fixture: false }));
+      res.end(JSON.stringify({ name: "guiro", version: "9.0.0", protocol: PROTOCOL + 1, pid: 1, fixture: false }));
     });
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     try {
       const e = await connect({ port: srv.address().port }).catch((err) => err);
       assert.ok(e instanceof ProtocolMismatchError);
       assert.match(e.message, /protocol 2/);
-      assert.match(e.fix, /hangui@9\.0\.0/);
+      assert.match(e.fix, /guiro@9\.0\.0/);
     } finally {
       await new Promise((r) => srv.close(r));
     }
   });
 
   test("start on a port taken by another program is port_in_use", async () => {
-    const srv = createServer((_req, res) => res.end("not hangui"));
+    const srv = createServer((_req, res) => res.end("not guiro"));
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     try {
       const e = await start({ port: srv.address().port, fixture }).catch((err) => err);
@@ -311,8 +311,8 @@ describe("lifecycle", () => {
     assert.equal(await isRunning({ port: before }), false);
   });
 
-  test("a binary that does not exist: HANGUI_BIN is not replaced by a download", async () => {
-    const e = await start({ port: 0, fixture, binary: join(tmpdir(), "no-such-hangui") }).catch((err) => err);
+  test("a binary that does not exist: GUIRO_BIN is not replaced by a download", async () => {
+    const e = await start({ port: 0, fixture, binary: join(tmpdir(), "no-such-guiro") }).catch((err) => err);
     assert.equal(e.code, "binary_not_found");
   });
 });

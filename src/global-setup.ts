@@ -1,32 +1,32 @@
 // `globalSetup` for Vitest, Jest and Playwright Test (contracts.md §11.5): one
-// server for the whole run; workers find it through HANGUI_URL/HANGUI_TOKEN.
+// server for the whole run; workers find it through GUIRO_URL/GUIRO_TOKEN.
 //
 //   // vitest.config.ts / playwright.config.ts
-//   globalSetup: "hangui/global-setup"
+//   globalSetup: "guiro/global-setup"
 //   // jest.config.js
-//   globalSetup: "hangui/global-setup", globalTeardown: "hangui/global-teardown"
+//   globalSetup: "guiro/global-setup", globalTeardown: "guiro/global-teardown"
 //
-// A hangui already running on the port is used and left running (D17).
+// A guiro already running on the port is used and left running (D17).
 
-import { start, type Hangui, type StartOptions } from "./client.js";
+import { start, type Guiro, type StartOptions } from "./client.js";
 
-const KEY = Symbol.for("hangui.globalSetup.client");
+const KEY = Symbol.for("guiro.globalSetup.client");
 
-type Holder = { [KEY]?: Hangui };
+type Holder = { [KEY]?: Guiro };
 
 /** Start (or find) the server for a test run and export its address to the
  * workers. Returns the teardown, which Vitest and Playwright call. */
-export async function hanguiGlobalSetup(opts: StartOptions = {}): Promise<() => Promise<void>> {
+export async function guiroGlobalSetup(opts: StartOptions = {}): Promise<() => Promise<void>> {
   const client = await start(opts);
   (globalThis as Holder)[KEY] = client;
-  process.env.HANGUI_URL = client.url;
+  process.env.GUIRO_URL = client.url;
   const token = client._token();
-  if (token) process.env.HANGUI_TOKEN = token;
-  return hanguiGlobalTeardown;
+  if (token) process.env.GUIRO_TOKEN = token;
+  return guiroGlobalTeardown;
 }
 
-/** Stop what `hanguiGlobalSetup` started. Safe to call twice. */
-export async function hanguiGlobalTeardown(): Promise<void> {
+/** Stop what `guiroGlobalSetup` started. Safe to call twice. */
+export async function guiroGlobalTeardown(): Promise<void> {
   const holder = globalThis as Holder;
   const client = holder[KEY];
   delete holder[KEY];
@@ -34,10 +34,10 @@ export async function hanguiGlobalTeardown(): Promise<void> {
 }
 
 /** Vitest also reads named `setup`/`teardown`. */
-export const setup = (): Promise<() => Promise<void>> => hanguiGlobalSetup();
-export const teardown = hanguiGlobalTeardown;
+export const setup = (): Promise<() => Promise<void>> => guiroGlobalSetup();
+export const teardown = guiroGlobalTeardown;
 
 /** The runners pass their own arguments (config, project); they are not ours. */
 export default function globalSetup(): Promise<() => Promise<void>> {
-  return hanguiGlobalSetup();
+  return guiroGlobalSetup();
 }

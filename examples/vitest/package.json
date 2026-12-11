@@ -1,12 +1,12 @@
 {
-  "name": "hangui-example-vitest",
+  "name": "guiro-example-vitest",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "vitest run"
   },
   "devDependencies": {
-    "hangui": "file:../..",
+    "guiro": "file:../..",
     "vitest": "^3.0.0"
   }
 }

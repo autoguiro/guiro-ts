@@ -1,5 +1,5 @@
-import { hanguiGlobalSetup } from "hangui/global-setup";
+import { guiroGlobalSetup } from "guiro/global-setup";
 
-// HANGUI_FIXTURE (this example's own variable): serve a recorded tree instead
+// GUIRO_FIXTURE (this example's own variable): serve a recorded tree instead
 // of the desktop, so the sample test runs anywhere, CI included.
-export default () => hanguiGlobalSetup({ fixture: process.env.HANGUI_FIXTURE });
+export default () => guiroGlobalSetup({ fixture: process.env.GUIRO_FIXTURE });

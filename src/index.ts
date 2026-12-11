@@ -1,10 +1,10 @@
-// hangui — drive any desktop GUI from tests through `hangui serve`.
-// Contract: https://github.com/insigmo/hangui/blob/v0.1.0/docs/plan/contracts.md §10, §11.
+// guiro — drive any desktop GUI from tests through `guiro serve`.
+// Contract: https://github.com/insigmo/guiro/blob/v0.1.0/docs/plan/contracts.md §10, §11.
 
 export {
   App,
   connect,
-  Hangui,
+  Guiro,
   isRunning,
   launch,
   Locator,
@@ -28,7 +28,7 @@ export {
   DisabledError,
   DownloadFailedError,
   ForbiddenError,
-  HanguiError,
+  GuiroError,
   InternalError,
   NotFoundError,
   NotRunningError,
@@ -40,7 +40,7 @@ export {
   TimeoutError,
   UnsupportedError,
   UsageError,
-  type HanguiErrorInit,
+  type GuiroErrorInit,
 } from "./errors.js";
 export type * from "./types.js";
 export { PROTOCOL } from "./protocol.js";

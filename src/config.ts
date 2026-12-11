@@ -9,7 +9,7 @@ export const DEFAULT_PORT = 7357;
 export const DEFAULT_TIMEOUT_MS = 5000;
 export const DEFAULT_START_TIMEOUT_MS = 10_000;
 export const DEFAULT_DOWNLOAD_TIMEOUT_MS = 120_000;
-export const DEFAULT_DOWNLOAD_BASE = "https://github.com/insigmo/hangui/releases/download";
+export const DEFAULT_DOWNLOAD_BASE = "https://github.com/insigmo/guiro/releases/download";
 
 export interface AddressOptions {
   /** Full address, `http://127.0.0.1:7357`. Wins over `port`. */
@@ -30,13 +30,13 @@ function envInt(name: string): number | undefined {
   return Number.isInteger(n) && n >= 0 ? n : undefined;
 }
 
-/** The server address: `url`, `port`, `HANGUI_URL`, `HANGUI_PORT`, default. */
+/** The server address: `url`, `port`, `GUIRO_URL`, `GUIRO_PORT`, default. */
 export function resolveUrl(opts: AddressOptions = {}): string {
   if (opts.url) return trimSlash(opts.url);
   if (opts.port !== undefined) return `http://127.0.0.1:${opts.port}`;
-  const url = env("HANGUI_URL");
+  const url = env("GUIRO_URL");
   if (url) return trimSlash(url);
-  const port = envInt("HANGUI_PORT");
+  const port = envInt("GUIRO_PORT");
   return `http://127.0.0.1:${port ?? DEFAULT_PORT}`;
 }
 
@@ -48,31 +48,31 @@ export function resolvePort(opts: AddressOptions = {}): number {
 }
 
 export function resolveTimeout(timeout?: number): number {
-  return timeout ?? envInt("HANGUI_TIMEOUT_MS") ?? DEFAULT_TIMEOUT_MS;
+  return timeout ?? envInt("GUIRO_TIMEOUT_MS") ?? DEFAULT_TIMEOUT_MS;
 }
 
 export function resolveStartTimeout(timeout?: number): number {
-  return timeout ?? envInt("HANGUI_START_TIMEOUT_MS") ?? DEFAULT_START_TIMEOUT_MS;
+  return timeout ?? envInt("GUIRO_START_TIMEOUT_MS") ?? DEFAULT_START_TIMEOUT_MS;
 }
 
 export function downloadTimeout(): number {
-  return envInt("HANGUI_DOWNLOAD_TIMEOUT_MS") ?? DEFAULT_DOWNLOAD_TIMEOUT_MS;
+  return envInt("GUIRO_DOWNLOAD_TIMEOUT_MS") ?? DEFAULT_DOWNLOAD_TIMEOUT_MS;
 }
 
 export function downloadBase(explicit?: string): string {
-  return trimSlash(explicit ?? env("HANGUI_DOWNLOAD_URL") ?? DEFAULT_DOWNLOAD_BASE);
+  return trimSlash(explicit ?? env("GUIRO_DOWNLOAD_URL") ?? DEFAULT_DOWNLOAD_BASE);
 }
 
-/** `HANGUI_DOWNLOAD=0` or `false` forbids downloading (contracts.md §11.6). */
+/** `GUIRO_DOWNLOAD=0` or `false` forbids downloading (contracts.md §11.6). */
 export function downloadAllowed(explicit?: boolean): boolean {
   if (explicit !== undefined) return explicit;
-  const value = env("HANGUI_DOWNLOAD")?.toLowerCase();
+  const value = env("GUIRO_DOWNLOAD")?.toLowerCase();
   return !(value === "0" || value === "false");
 }
 
-/** `<cache>` of contracts.md §11.6 p. 3, without the `hangui/<version>` part. */
+/** `<cache>` of contracts.md §11.6 p. 3, without the `guiro/<version>` part. */
 export function cacheRoot(explicit?: string): string {
-  const dir = explicit ?? env("HANGUI_CACHE_DIR");
+  const dir = explicit ?? env("GUIRO_CACHE_DIR");
   if (dir) return dir;
   if (process.platform === "win32") {
     return env("LOCALAPPDATA") ?? join(homedir(), "AppData", "Local");
@@ -85,12 +85,12 @@ export function cacheRoot(explicit?: string): string {
 export function stateDir(): string {
   if (process.platform === "win32") {
     const base = env("LOCALAPPDATA") ?? join(homedir(), "AppData", "Local");
-    return join(base, "hangui", "run");
+    return join(base, "guiro", "run");
   }
   const runtime = env("XDG_RUNTIME_DIR");
-  if (runtime) return join(runtime, "hangui");
+  if (runtime) return join(runtime, "guiro");
   const tmp = env("TMPDIR") ?? tmpdir();
-  return join(tmp, `hangui-${userInfo().uid}`);
+  return join(tmp, `guiro-${userInfo().uid}`);
 }
 
 export function stateFilePath(port: number): string {
@@ -102,10 +102,10 @@ export function isLoopback(url: string): boolean {
   return host === "127.0.0.1" || host === "localhost" || host === "::1";
 }
 
-/** The token: `token`, `HANGUI_TOKEN`, then the state file of a loopback port. */
+/** The token: `token`, `GUIRO_TOKEN`, then the state file of a loopback port. */
 export function resolveToken(url: string, token?: string): string | undefined {
   if (token) return token;
-  const fromEnv = env("HANGUI_TOKEN");
+  const fromEnv = env("GUIRO_TOKEN");
   if (fromEnv) return fromEnv;
   if (!isLoopback(url)) return undefined;
   const port = new URL(url).port;

@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", ".hangui/", "hangui-report/", "examples/**/node_modules/"] },
+  { ignores: ["dist/", "node_modules/", ".guiro/", "guiro-report/", "examples/**/node_modules/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

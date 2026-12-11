@@ -1,8 +1,8 @@
 node_modules/
 dist/
 *.tgz
-# Local hangui build and conformance suite (scripts/fetch-release.mjs)
-.hangui/
-hangui-report/
+# Local guiro build and conformance suite (scripts/fetch-release.mjs)
+.guiro/
+guiro-report/
 checksums.json
 examples/*/package-lock.json

@@ -1,24 +1,24 @@
-// node:test, no dependencies besides hangui. node:test has no hook globals:
+// node:test, no dependencies besides guiro. node:test has no hook globals:
 // pass `before`/`after` as the hooks.
-//   HANGUI_FIXTURE=…/sample-app.json node --test examples/node-test/sample.test.mjs
+//   GUIRO_FIXTURE=…/sample-app.json node --test examples/node-test/sample.test.mjs
 
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { useHangui } from "hangui/test";
+import { useGuiro } from "guiro/test";
 
-describe("sample-app (fixture)", { skip: !process.env.HANGUI_FIXTURE && "set HANGUI_FIXTURE" }, () => {
+describe("sample-app (fixture)", { skip: !process.env.GUIRO_FIXTURE && "set GUIRO_FIXTURE" }, () => {
   // Own server on a free port for this file, stopped after it.
-  const hangui = useHangui({ port: 0, fixture: process.env.HANGUI_FIXTURE, hooks: { beforeAll: before, afterAll: after } });
-  beforeEach(() => hangui.client.resetFixture());
+  const guiro = useGuiro({ port: 0, fixture: process.env.GUIRO_FIXTURE, hooks: { beforeAll: before, afterAll: after } });
+  beforeEach(() => guiro.client.resetFixture());
 
   test("the tab list, as the text map an AI reads", async () => {
-    const text = await hangui.client.tree({ selector: "tab_list", format: "text" });
+    const text = await guiro.client.tree({ selector: "tab_list", format: "text" });
     assert.match(text, /tab "General" \[focused,selected\]/);
   });
 
   test("a stable selector for an element", async () => {
-    const { selector } = await hangui.client.selectorFor('button[name="Scan"]');
+    const { selector } = await guiro.client.selectorFor('button[name="Scan"]');
     assert.equal(selector, 'application[name="sample-app"] >> *[id="scanButton"]');
   });
 });

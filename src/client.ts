@@ -41,18 +41,18 @@ if (!(Symbol as { asyncDispose?: symbol }).asyncDispose) {
 }
 
 export interface ConnectOptions extends AddressOptions {
-  /** Bearer token (else `HANGUI_TOKEN`, else the state file of a local port). */
+  /** Bearer token (else `GUIRO_TOKEN`, else the state file of a local port). */
   token?: string;
-  /** Default timeout of actions and waits, ms (else `HANGUI_TIMEOUT_MS`, 5000). */
+  /** Default timeout of actions and waits, ms (else `GUIRO_TIMEOUT_MS`, 5000). */
   timeout?: number;
 }
 
 export interface StartOptions extends ConnectOptions, EnsureBinaryOptions {
   /** Serve this recorded tree instead of the OS (`--fixture`). */
   fixture?: string;
-  /** More `hangui serve` arguments, `["--keep-apps"]`. */
+  /** More `guiro serve` arguments, `["--keep-apps"]`. */
   args?: string[];
-  /** How long to wait for the ready line, ms (else `HANGUI_START_TIMEOUT_MS`, 10000). */
+  /** How long to wait for the ready line, ms (else `GUIRO_START_TIMEOUT_MS`, 10000). */
   startTimeout?: number;
 }
 
@@ -105,7 +105,7 @@ export interface WaitOptions extends TimeoutOptions {
   state?: State | (string & {});
 }
 
-/** Whether a hangui answers at the address (`GET /v1/health`, ≤1 s). Never throws. */
+/** Whether a guiro answers at the address (`GET /v1/health`, ≤1 s). Never throws. */
 export async function isRunning(opts: AddressOptions | string = {}): Promise<boolean> {
   const url = typeof opts === "string" ? opts : resolveUrl(opts);
   return (await health(url, 1000)) !== undefined;
@@ -116,7 +116,7 @@ async function health(url: string, timeoutMs: number): Promise<Health | undefine
     const res = await rawRequest(url, { method: "GET", path: "/v1/health", timeoutMs });
     if (res.status !== 200) return undefined;
     const body = JSON.parse(res.body.toString("utf8")) as Partial<Health>;
-    return body.name === "hangui" ? (body as Health) : undefined;
+    return body.name === "guiro" ? (body as Health) : undefined;
   } catch {
     return undefined;
   }
@@ -124,45 +124,45 @@ async function health(url: string, timeoutMs: number): Promise<Health | undefine
 
 function checkProtocol(url: string, h: Health): void {
   if (h.protocol === PROTOCOL) return;
-  const want = h.protocol > PROTOCOL ? `hangui-js ${h.version} (npm i -D hangui@${h.version})` : `hangui ${VERSION}`;
+  const want = h.protocol > PROTOCOL ? `guiro-js ${h.version} (npm i -D guiro@${h.version})` : `guiro ${VERSION}`;
   throw new ProtocolMismatchError("protocol_mismatch", {
-    detail: `hangui ${h.version} at ${url} speaks protocol ${h.protocol}; this SDK (hangui-js ${VERSION}) speaks protocol ${PROTOCOL}`,
+    detail: `guiro ${h.version} at ${url} speaks protocol ${h.protocol}; this SDK (guiro-js ${VERSION}) speaks protocol ${PROTOCOL}`,
     fix: `install ${want}, so that both sides speak the same protocol`,
   });
 }
 
-/** Connect to a running hangui; `not_running` if none answers (contracts.md §11.2). */
-export async function connect(opts: ConnectOptions = {}): Promise<Hangui> {
+/** Connect to a running guiro; `not_running` if none answers (contracts.md §11.2). */
+export async function connect(opts: ConnectOptions = {}): Promise<Guiro> {
   const url = resolveUrl(opts);
   const h = await health(url, 1000);
   if (!h) {
     throw new NotRunningError("not_running", {
-      detail: `no hangui answers at ${url}`,
-      fix: "start one with `hangui serve` or use start(), which starts its own",
+      detail: `no guiro answers at ${url}`,
+      fix: "start one with `guiro serve` or use start(), which starts its own",
     });
   }
   checkProtocol(url, h);
-  return new Hangui(url, resolveToken(url, opts.token), h, resolveTimeout(opts.timeout), undefined);
+  return new Guiro(url, resolveToken(url, opts.token), h, resolveTimeout(opts.timeout), undefined);
 }
 
 /**
- * A hangui to work with: the one already on the port (not stopped by
- * `close()`), or an own `hangui serve` (stopped by `close()`). `port: 0` —
+ * A guiro to work with: the one already on the port (not stopped by
+ * `close()`), or an own `guiro serve` (stopped by `close()`). `port: 0` —
  * always an own server on a free port (contracts.md §11.2).
  */
-export async function start(opts: StartOptions = {}): Promise<Hangui> {
+export async function start(opts: StartOptions = {}): Promise<Guiro> {
   const port = resolvePort(opts);
   if (port !== 0) {
     const url = opts.url ? resolveUrl(opts) : `http://127.0.0.1:${port}`;
     const h = await health(url, 1000);
     if (h) {
       checkProtocol(url, h);
-      return new Hangui(url, resolveToken(url, opts.token), h, resolveTimeout(opts.timeout), undefined);
+      return new Guiro(url, resolveToken(url, opts.token), h, resolveTimeout(opts.timeout), undefined);
     }
     if (opts.url && !isLoopback(url)) {
       throw new NotRunningError("not_running", {
-        detail: `no hangui answers at ${url}, and a server can only be started on this machine`,
-        fix: "start `hangui serve` there, or give a local port",
+        detail: `no guiro answers at ${url}, and a server can only be started on this machine`,
+        fix: "start `guiro serve` there, or give a local port",
       });
     }
   }
@@ -176,13 +176,13 @@ export async function start(opts: StartOptions = {}): Promise<Hangui> {
   });
   const token = opts.token ?? server.token;
   const h = (await health(server.url, 5000)) ?? {
-    name: "hangui",
+    name: "guiro",
     version: VERSION,
     protocol: PROTOCOL,
     pid: server.pid,
     fixture: Boolean(opts.fixture),
   };
-  const client = new Hangui(server.url, token, h, resolveTimeout(opts.timeout), {
+  const client = new Guiro(server.url, token, h, resolveTimeout(opts.timeout), {
     child: server.child,
     logPath: server.logPath,
   });
@@ -196,7 +196,7 @@ export async function start(opts: StartOptions = {}): Promise<Hangui> {
 }
 
 /**
- * Start a hangui (or use the running one) and launch an application in it.
+ * Start a guiro (or use the running one) and launch an application in it.
  * The `App` owns the client: `app.close()` closes the application and the
  * server, if this call started it (contracts.md §11.2).
  */
@@ -217,8 +217,8 @@ interface OwnServer {
   logPath: string;
 }
 
-/** A connection to one hangui server (contracts.md §11.3). */
-export class Hangui {
+/** A connection to one guiro server (contracts.md §11.3). */
+export class Guiro {
   /** Server address, `http://127.0.0.1:7357`. */
   readonly url: string;
   /** Version of the server. */
@@ -441,7 +441,7 @@ export class Hangui {
   }
 }
 
-/** An application launched through hangui (contracts.md §11.3). */
+/** An application launched through guiro (contracts.md §11.3). */
 export class App {
   readonly pid: number;
   /** Application name, as in selectors (`application[name="…"]`). */
@@ -451,13 +451,13 @@ export class App {
   readonly sources: string[];
   /** Launch log of the application (stdout and stderr). */
   readonly log: string;
-  readonly client: Hangui;
+  readonly client: Guiro;
   /** @internal `close()` also closes the client (top-level `launch`). */
   _ownsClient = false;
   private closed = false;
 
-  /** @internal Use `Hangui.launch()` or `launch()`. */
-  constructor(client: Hangui, info: LaunchInfo) {
+  /** @internal Use `Guiro.launch()` or `launch()`. */
+  constructor(client: Guiro, info: LaunchInfo) {
     this.client = client;
     this.pid = info.pid;
     this.node = info.app;
@@ -512,7 +512,7 @@ export class App {
  * and every call looks it up again, with auto-wait. */
 export class Locator {
   constructor(
-    readonly client: Hangui,
+    readonly client: Guiro,
     readonly selector: string,
   ) {}
 

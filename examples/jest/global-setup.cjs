@@ -1,4 +1,4 @@
-const { hanguiGlobalSetup } = require("hangui/global-setup");
+const { guiroGlobalSetup } = require("guiro/global-setup");
 
-// HANGUI_FIXTURE (this example's own variable): a recorded tree instead of the desktop.
-module.exports = () => hanguiGlobalSetup({ fixture: process.env.HANGUI_FIXTURE });
+// GUIRO_FIXTURE (this example's own variable): a recorded tree instead of the desktop.
+module.exports = () => guiroGlobalSetup({ fixture: process.env.GUIRO_FIXTURE });

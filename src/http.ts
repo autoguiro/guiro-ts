@@ -1,4 +1,4 @@
-// HTTP transport to `hangui serve` (contracts.md §10) on node:http: the Host
+// HTTP transport to `guiro serve` (contracts.md §10) on node:http: the Host
 // header and the absence of Origin (§10.2) are under our control, and no
 // keep-alive socket outlives a request (a test process must be able to exit).
 
@@ -29,8 +29,8 @@ export function rawRequest(base: string, req: RawRequest): Promise<RawResponse> 
   if (url.protocol !== "http:") {
     return Promise.reject(
       makeError("usage", {
-        detail: `hangui serve speaks plain HTTP on a local address; got ${base}`,
-        fix: "use an http:// address, as `hangui serve` prints it",
+        detail: `guiro serve speaks plain HTTP on a local address; got ${base}`,
+        fix: "use an http:// address, as `guiro serve` prints it",
       }),
     );
   }
@@ -139,8 +139,8 @@ function parseJson(body: Buffer, status: number): unknown {
 export function transportError(url: string, err: unknown): NotRunningError {
   const e = err as NodeJS.ErrnoException;
   return new NotRunningError("not_running", {
-    detail: `no hangui answers at ${url} (${e.code ?? e.message})`,
-    fix: "start one with `hangui serve` or use start() / launch() from the SDK, which start their own",
+    detail: `no guiro answers at ${url} (${e.code ?? e.message})`,
+    fix: "start one with `guiro serve` or use start() / launch() from the SDK, which start their own",
     cause: err,
   });
 }

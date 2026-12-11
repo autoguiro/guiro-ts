@@ -2,7 +2,7 @@
 // environment the test gave it and prints the outcome as one JSON line.
 //   node run.mjs '{"mode":"start"|"ensure","fixture":…,"checksums":{…}}'
 
-import { ensureBinary, start } from "hangui";
+import { ensureBinary, start } from "guiro";
 
 const cfg = JSON.parse(process.argv[2]);
 try {

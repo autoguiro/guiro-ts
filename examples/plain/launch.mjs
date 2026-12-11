@@ -1,10 +1,10 @@
 // A script in three lines, plain JavaScript: launch() finds or downloads
-// hangui, starts it, launches the application; app.close() stops both.
+// guiro, starts it, launches the application; app.close() stops both.
 //
 //   node examples/plain/launch.mjs [command] [selector]
 //   node examples/plain/launch.mjs gnome-calculator 'button[name="7"]'
 
-import { launch } from "hangui";
+import { launch } from "guiro";
 
 const defaults = {
   linux: ["gnome-calculator", 'button[name="7"]'],

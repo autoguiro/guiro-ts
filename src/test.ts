@@ -1,5 +1,5 @@
 // Helpers for any test runner, without depending on one (contracts.md §11.5):
-// a server for the file (`useHangui`), an application per suite (`useApp`),
+// a server for the file (`useGuiro`), an application per suite (`useApp`),
 // and a screenshot plus the text tree of the application when a test fails.
 //
 // Hooks are taken from `opts.hooks`, else from the globals the runner defines
@@ -12,7 +12,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { start, type App, type Hangui, type LaunchOptions, type Locator, type StartOptions } from "./client.js";
+import { start, type App, type Guiro, type LaunchOptions, type Locator, type StartOptions } from "./client.js";
 
 type HookFn = (...args: any[]) => unknown; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Hook = (fn: HookFn) => unknown;
@@ -25,26 +25,26 @@ export interface Hooks {
   afterEach?: Hook;
 }
 
-export interface UseHanguiOptions extends StartOptions {
+export interface UseGuiroOptions extends StartOptions {
   /** Hook registrars; default — the runner's globals, if it defines them. */
   hooks?: Hooks;
 }
 
-export interface HanguiFixture {
+export interface GuiroFixture {
   /** The client; available after setup (inside tests). */
-  readonly client: Hangui;
+  readonly client: Guiro;
   /** A lazy locator: usable before setup, resolved when called. */
   locator(selector: string): Locator;
   /** Start or connect (registered as `beforeAll` when hooks are found). */
-  setup(): Promise<Hangui>;
+  setup(): Promise<Guiro>;
   /** Close what setup started (registered as `afterAll`). */
   teardown(): Promise<void>;
 }
 
-export interface UseAppOptions extends LaunchOptions, UseHanguiOptions {
+export interface UseAppOptions extends LaunchOptions, UseGuiroOptions {
   /** Use this server fixture instead of one of its own. */
-  hangui?: HanguiFixture;
-  /** Where failure artifacts go; else `HANGUI_REPORT_DIR`, else `hangui-report`. */
+  guiro?: GuiroFixture;
+  /** Where failure artifacts go; else `GUIRO_REPORT_DIR`, else `guiro-report`. */
   reportDir?: string;
 }
 
@@ -75,25 +75,25 @@ function resolveHooks(hooks?: Hooks): Hooks {
 
 function notReady(what: string): never {
   throw new Error(
-    `hangui: the ${what} is not set up yet — use it inside a test, or register setup()/teardown() ` +
+    `guiro: the ${what} is not set up yet — use it inside a test, or register setup()/teardown() ` +
       "as beforeAll/afterAll (pass { hooks: { beforeAll, afterAll } } when the runner has no globals)",
   );
 }
 
-/** A server for the tests of this file: the one of `hangui/global-setup`
- * (HANGUI_URL), a running one, or an own one stopped in teardown. */
-export function useHangui(opts: UseHanguiOptions = {}): HanguiFixture {
+/** A server for the tests of this file: the one of `guiro/global-setup`
+ * (GUIRO_URL), a running one, or an own one stopped in teardown. */
+export function useGuiro(opts: UseGuiroOptions = {}): GuiroFixture {
   const { hooks: given, ...startOpts } = opts;
-  let client: Hangui | undefined;
-  let pending: Promise<Hangui> | undefined;
-  const fixture: HanguiFixture = {
-    get client(): Hangui {
-      return client ?? notReady("hangui client");
+  let client: Guiro | undefined;
+  let pending: Promise<Guiro> | undefined;
+  const fixture: GuiroFixture = {
+    get client(): Guiro {
+      return client ?? notReady("guiro client");
     },
     locator(selector: string): Locator {
       return lazyLocator(() => fixture.client.locator(selector));
     },
-    setup(): Promise<Hangui> {
+    setup(): Promise<Guiro> {
       pending ??= start(startOpts).then((c) => (client = c));
       return pending;
     },
@@ -114,11 +114,11 @@ export function useHangui(opts: UseHanguiOptions = {}): HanguiFixture {
  * teardown; on a failed test its screenshot and tree go to the report folder
  * (automatically on Vitest; elsewhere `withArtifacts` or `capture`). */
 export function useApp(command: string, opts: UseAppOptions = {}): AppFixture {
-  const { hangui: given, hooks: givenHooks, reportDir, ...rest } = opts;
+  const { guiro: given, hooks: givenHooks, reportDir, ...rest } = opts;
   const hooks = resolveHooks(givenHooks);
   const own = given === undefined;
   // An own server fixture registers no hooks of its own: ours run it in order.
-  const server = given ?? useHangui({ ...rest, hooks: {} });
+  const server = given ?? useGuiro({ ...rest, hooks: {} });
   let app: App | undefined;
   let pending: Promise<App> | undefined;
   const fixture: AppFixture = {
@@ -183,14 +183,14 @@ export function withArtifacts<A extends unknown[]>(
 
 /** Save `<dir>/<name>.png` and `<dir>/<name>.txt` for an application. */
 export async function captureFailure(app: App, name: string, reportDir?: string): Promise<string[]> {
-  const dir = resolve(reportDir ?? process.env.HANGUI_REPORT_DIR ?? "hangui-report");
+  const dir = resolve(reportDir ?? process.env.GUIRO_REPORT_DIR ?? "guiro-report");
   const base = name.replace(/[^\w.-]+/g, "_").slice(0, 120) || "test";
   const written: string[] = [];
   const notes: string[] = [];
   try {
     await mkdir(dir, { recursive: true });
   } catch (err) {
-    process.stderr.write(`hangui: cannot create ${dir}: ${(err as Error).message}\n`);
+    process.stderr.write(`guiro: cannot create ${dir}: ${(err as Error).message}\n`);
     return written;
   }
   try {
@@ -212,9 +212,9 @@ export async function captureFailure(app: App, name: string, reportDir?: string)
     await writeFile(txt, (notes.length ? `${notes.join("\n")}\n\n` : "") + text);
     written.push(txt);
   } catch (err) {
-    process.stderr.write(`hangui: cannot write ${txt}: ${(err as Error).message}\n`);
+    process.stderr.write(`guiro: cannot write ${txt}: ${(err as Error).message}\n`);
   }
-  if (written.length) process.stderr.write(`hangui: failure artifacts: ${written.join(", ")}\n`);
+  if (written.length) process.stderr.write(`guiro: failure artifacts: ${written.join(", ")}\n`);
   return written;
 }
 
