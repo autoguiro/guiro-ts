@@ -82,6 +82,38 @@ Jest's default hook timeout is 5 s; the first run may download guiro, so give
 Runnable examples: [`examples/`](examples/) — Vitest, Jest, `node:test` and a
 plain `.mjs` script.
 
+## Writing a test (with or without an AI)
+
+The guide [Writing a GUI test](https://github.com/autoguiro/guiro/blob/master/docs/testing.md) is the short version of everything
+below, for an AI agent that was given only this package: explore the
+application with `guiro mcp` (`snapshot`, `selector_for`), then write the
+test with **selectors** (never `eN` refs), actions (they wait by themselves)
+and a wait for the expected state. No sleeps, no coordinates.
+
+Install with `npm i -D @autoguiro/guiro`; `useApp` (or `launch`) joins a running `guiro serve` or starts one, downloading guiro on first use (`GUIRO_BIN`, `GUIRO_DOWNLOAD=0`, `npx guiro fetch` for CI, see Settings).
+
+```ts
+const calc = useApp("gnome-calculator", { hooks: { beforeAll, afterAll, beforeEach } });
+
+test("17 × 23 = 391", async () => {
+  for (const key of ["1", "7", "×", "2", "3", "="]) await calc.locator(`button[name="${key}"]`).invoke();
+  await calc.locator('edit[value~="391"]').wait();
+});
+```
+
+| Error | What to change |
+|---|---|
+| `NotFoundError` | the selector: compare with `candidates` in the message |
+| `AmbiguousError` | add `id`, a parent step or `:nth(N)` |
+| `DisabledError` | wait for the state that enables the element |
+| `TimeoutError` | the expected state, or `{ timeout }` |
+| `ProtocolMismatchError` | install guiro of this package's version |
+| `BinaryNotFoundError` | `GUIRO_BIN`, or allow the download |
+
+`examples/` holds the same two scenarios as every other guiro SDK:
+gnome-calculator (`1 7 × 2 3 =` → `391`, accessibility) and kesl-gui
+(`View` → `Protection Center`, Qt probe).
+
 ## API
 
 ```ts

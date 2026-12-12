@@ -2,7 +2,7 @@
 
 | Folder | Runner | What |
 |---|---|---|
-| `vitest/` | Vitest | `globalSetup`, `useGuiro`, and the kesl-gui acceptance test (`kesl-gui.test.ts`) |
+| `vitest/` | Vitest | `globalSetup`, `useGuiro`, and the desktop scenarios: gnome-calculator (`calculator.test.ts`) and kesl-gui (`kesl-gui.test.ts`) |
 | `jest/` | Jest | `globalSetup` + `globalTeardown`, hooks from Jest's globals |
 | `node-test/` | `node:test` | an own server per file, hooks passed in |
 | `plain/` | none | `launch()` in a plain `.mjs` script |
