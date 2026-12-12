@@ -47,7 +47,7 @@ const kesl = useApp("/opt/kaspersky/kesl/libexec/kesl-gui", {
 
 test("View opens Protection Center", async () => {
   await kesl.locator('*[name="View"]').invoke();
-  await kesl.locator('*[name="Protection Center"]').wait();
+  await kesl.locator('pane[name="Protection Center"]').wait();
 });
 ```
 

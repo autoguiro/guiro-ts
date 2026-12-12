@@ -15,7 +15,7 @@ describe.runIf(!process.env.GUIRO_FIXTURE && existsSync(KESL_GUI))("kesl-gui", (
 
   test("View opens Protection Center", async () => {
     await kesl.locator('*[name="View"]').invoke();
-    const page = await kesl.locator('*[name="Protection Center"]').wait({ timeout: 10_000 });
+    const page = await kesl.locator('pane[name="Protection Center"]').wait({ timeout: 10_000 });
     expect(page.name).toBe("Protection Center");
   });
 });
