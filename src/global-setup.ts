@@ -2,9 +2,9 @@
 // server for the whole run; workers find it through GUIRO_URL/GUIRO_TOKEN.
 //
 //   // vitest.config.ts / playwright.config.ts
-//   globalSetup: "guiro/global-setup"
+//   globalSetup: "@autoguiro/guiro/global-setup"
 //   // jest.config.js
-//   globalSetup: "guiro/global-setup", globalTeardown: "guiro/global-teardown"
+//   globalSetup: "@autoguiro/guiro/global-setup", globalTeardown: "@autoguiro/guiro/global-teardown"
 //
 // A guiro already running on the port is used and left running (D17).
 

@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 
-import { start } from "guiro";
+import { start } from "@autoguiro/guiro";
 import { rawRequest } from "../dist/internal.js";
 
 const suiteDir = resolve(process.env.GUIRO_CONFORMANCE);

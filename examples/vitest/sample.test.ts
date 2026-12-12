@@ -1,8 +1,8 @@
 // Runs against the conformance fixture (GUIRO_FIXTURE=…/sample-app.json).
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { NotFoundError } from "guiro";
-import { useGuiro } from "guiro/test";
+import { NotFoundError } from "@autoguiro/guiro";
+import { useGuiro } from "@autoguiro/guiro/test";
 
 describe.runIf(process.env.GUIRO_FIXTURE)("sample-app (fixture)", () => {
   const guiro = useGuiro({ hooks: { beforeAll, afterAll } });

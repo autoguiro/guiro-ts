@@ -1,8 +1,8 @@
 // Runs against the conformance fixture (GUIRO_FIXTURE=…/sample-app.json).
 // Jest defines beforeAll/afterAll as globals: useGuiro() registers itself.
 
-const { AmbiguousError } = require("guiro");
-const { useGuiro } = require("guiro/test");
+const { AmbiguousError } = require("@autoguiro/guiro");
+const { useGuiro } = require("@autoguiro/guiro/test");
 
 const run = process.env.GUIRO_FIXTURE ? describe : describe.skip;
 

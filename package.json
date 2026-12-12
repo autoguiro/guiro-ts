@@ -1,5 +1,5 @@
 {
-  "name": "guiro",
+  "name": "@autoguiro/guiro",
   "version": "0.1.0",
   "description": "Drive any desktop GUI from tests: TypeScript/JavaScript client for the guiro HTTP API",
   "license": "MIT",

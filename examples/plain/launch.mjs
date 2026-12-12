@@ -4,7 +4,7 @@
 //   node examples/plain/launch.mjs [command] [selector]
 //   node examples/plain/launch.mjs gnome-calculator 'button[name="7"]'
 
-import { launch } from "guiro";
+import { launch } from "@autoguiro/guiro";
 
 const defaults = {
   linux: ["gnome-calculator", 'button[name="7"]'],

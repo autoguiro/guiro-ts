@@ -5,7 +5,7 @@
 # package (contracts.md §11.6), and every download address in it must answer.
 #
 # npm: trusted publishing (OIDC, with provenance) once the package exists —
-# on npmjs.com, package "guiro" → Settings → Trusted publisher → GitHub
+# on npmjs.com, package "@autoguiro/guiro" → Settings → Trusted publisher → GitHub
 # Actions, organization autoguiro, repository guiro-ts, workflow release.yml,
 # environment npm. The very first publish needs a token: an npm automation
 # token in the repository secret NPM_TOKEN (delete it once trusted
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/guiro
+      url: https://www.npmjs.com/package/@autoguiro/guiro
     permissions:
       contents: read
       id-token: write
@@ -61,7 +61,7 @@ jobs:
       - name: The package carries the table
         run: |
           npm pack
-          tar -xzf guiro-*.tgz
+          tar -xzf autoguiro-guiro-*.tgz
           n="$(grep -rhoE '"(linux|windows|macos)-(x86_64|arm64)": *"[0-9a-f]{64}"' package/dist --include='*.js' | cut -d'"' -f2 | sort -u | wc -l)"
           [ "$n" -eq 6 ] || { echo "expected 6 checksums in dist, found $n" >&2; exit 1; }
 

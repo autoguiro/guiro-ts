@@ -5,7 +5,7 @@
 
 import { existsSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
-import { useApp } from "guiro/test";
+import { useApp } from "@autoguiro/guiro/test";
 
 const KESL_GUI = process.env.KESL_GUI ?? "/opt/kaspersky/kesl/libexec/kesl-gui";
 

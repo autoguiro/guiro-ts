@@ -6,7 +6,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "guiro": "file:../..",
+    "@autoguiro/guiro": "file:../..",
     "vitest": "^3.0.0"
   }
 }

@@ -12,13 +12,13 @@ of the same version, checks its sha256 against a table built into the package,
 and says so on stderr.
 
 ```sh
-npm i -D guiro
+npm i -D @autoguiro/guiro
 ```
 
 ## A script in three lines
 
 ```js
-import { launch } from "guiro";
+import { launch } from "@autoguiro/guiro";
 
 const app = await launch("gnome-calculator");
 await app.locator('button[name="7"]').invoke();
@@ -33,12 +33,12 @@ text tree of the application in `guiro-report/` when a test fails.
 **Vitest** (`vitest.config.ts`; Playwright Test takes the same line):
 
 ```ts
-export default defineConfig({ test: { globalSetup: "guiro/global-setup", fileParallelism: false } });
+export default defineConfig({ test: { globalSetup: "@autoguiro/guiro/global-setup", fileParallelism: false } });
 ```
 
 ```ts
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { useApp } from "guiro/test";
+import { useApp } from "@autoguiro/guiro/test";
 
 const kesl = useApp("/opt/kaspersky/kesl/libexec/kesl-gui", {
   probe: "qt5",
@@ -56,8 +56,8 @@ by themselves:
 
 ```js
 module.exports = {
-  globalSetup: "guiro/global-setup",
-  globalTeardown: "guiro/global-teardown",
+  globalSetup: "@autoguiro/guiro/global-setup",
+  globalTeardown: "@autoguiro/guiro/global-teardown",
   maxWorkers: 1,
 };
 ```
@@ -66,7 +66,7 @@ module.exports = {
 
 ```js
 import { after, before } from "node:test";
-import { useGuiro } from "guiro/test";
+import { useGuiro } from "@autoguiro/guiro/test";
 
 const guiro = useGuiro({ hooks: { beforeAll: before, afterAll: after } });
 ```
@@ -85,7 +85,7 @@ plain `.mjs` script.
 ## API
 
 ```ts
-import { connect, ensureBinary, isRunning, launch, start } from "guiro";
+import { connect, ensureBinary, isRunning, launch, start } from "@autoguiro/guiro";
 ```
 
 | | |

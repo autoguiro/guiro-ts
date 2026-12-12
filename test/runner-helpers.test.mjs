@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, describe, test } from "node:test";
 
-import { App, isRunning, start } from "guiro";
-import { guiroGlobalSetup } from "guiro/global-setup";
-import globalTeardown from "guiro/global-teardown";
-import { captureFailure, useApp, useGuiro, withArtifacts } from "guiro/test";
+import { App, isRunning, start } from "@autoguiro/guiro";
+import { guiroGlobalSetup } from "@autoguiro/guiro/global-setup";
+import globalTeardown from "@autoguiro/guiro/global-teardown";
+import { captureFailure, useApp, useGuiro, withArtifacts } from "@autoguiro/guiro/test";
 
 const fixture = join(resolve(process.env.GUIRO_CONFORMANCE), "fixtures", "sample-app.json");
 

@@ -5,7 +5,7 @@
     "test": "jest"
   },
   "devDependencies": {
-    "guiro": "file:../..",
+    "@autoguiro/guiro": "file:../..",
     "jest": "^29.7.0"
   }
 }

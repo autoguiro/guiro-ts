@@ -10,16 +10,16 @@ import { test } from "node:test";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("import of every subpath resolves to the ESM build", async () => {
-  assert.match(import.meta.resolve("guiro"), /index\.js$/);
-  const h = await import("guiro");
+  assert.match(import.meta.resolve("@autoguiro/guiro"), /index\.js$/);
+  const h = await import("@autoguiro/guiro");
   for (const name of ["start", "connect", "isRunning", "launch", "ensureBinary", "Guiro", "App", "Locator", "GuiroError"]) {
     assert.equal(typeof h[name], "function", name);
   }
   assert.equal(typeof h.VERSION, "string");
   assert.equal(h.PROTOCOL, 1);
-  assert.equal(typeof (await import("guiro/global-setup")).default, "function");
-  assert.equal(typeof (await import("guiro/global-teardown")).default, "function");
-  assert.equal(typeof (await import("guiro/test")).withArtifacts, "function");
+  assert.equal(typeof (await import("@autoguiro/guiro/global-setup")).default, "function");
+  assert.equal(typeof (await import("@autoguiro/guiro/global-teardown")).default, "function");
+  assert.equal(typeof (await import("@autoguiro/guiro/test")).withArtifacts, "function");
 });
 
 test("package.json exports: types for import and require, files exist", () => {

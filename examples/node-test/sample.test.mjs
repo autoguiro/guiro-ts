@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { useGuiro } from "guiro/test";
+import { useGuiro } from "@autoguiro/guiro/test";
 
 describe("sample-app (fixture)", { skip: !process.env.GUIRO_FIXTURE && "set GUIRO_FIXTURE" }, () => {
   // Own server on a free port for this file, stopped after it.

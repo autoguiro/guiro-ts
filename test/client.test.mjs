@@ -25,7 +25,7 @@ import {
   UnsupportedError,
   UsageError,
   VERSION,
-} from "guiro";
+} from "@autoguiro/guiro";
 import { errorFromBody } from "../dist/internal.js";
 
 const suiteDir = resolve(process.env.GUIRO_CONFORMANCE);
