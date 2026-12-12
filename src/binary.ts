@@ -199,7 +199,7 @@ async function downloadBinary(target: string, opts: EnsureBinaryOptions): Promis
       rmSync(tmp, { force: true });
       throw downloadFailed(url, err, `cannot write ${target}`);
     }
-    const mb = (gz.length / 1e6).toFixed(1);
+    const mb = (binary.length / 1e6).toFixed(1);
     const secs = ((Date.now() - started) / 1000).toFixed(1);
     say(`${mb} MB, sha256 ok, ready in ${secs} s`);
     announced = true;
