@@ -144,7 +144,7 @@ import { connect, ensureBinary, isRunning, launch, start } from "@autoguiro/guir
 `locator(sub)` (`<this> >> <sub>`). Every action takes `timeout` and `noFallback`.
 
 Selectors, roles, states and the JSON of nodes are guiro's:
-[contracts.md](https://github.com/autoguiro/guiro/blob/v0.2.1/docs/plan/contracts.md) §1–§4.
+[contracts.md](https://github.com/autoguiro/guiro/blob/v0.2.2/docs/plan/contracts.md) §1–§4.
 A test addresses elements by selector only, and actions wait until exactly
 one element matches and it is visible and enabled — no `sleep`.
 
@@ -194,9 +194,9 @@ The first that is set wins.
    (120000) bounds it.
 
 ```
-guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.2.1 for linux-x86_64
-guiro: https://github.com/autoguiro/guiro/releases/download/v0.2.1/guiro-0.2.1-linux-x86_64.gz
-guiro:   -> /home/u/.cache/guiro/0.2.1/guiro
+guiro: binary not found (GUIRO_BIN, PATH, cache) — downloading 0.2.2 for linux-x86_64
+guiro: https://github.com/autoguiro/guiro/releases/download/v0.2.2/guiro-0.2.2-linux-x86_64.gz
+guiro:   -> /home/u/.cache/guiro/0.2.2/guiro
 guiro: 2.6 MB, sha256 ok, ready in 1.3 s
 ```
 
