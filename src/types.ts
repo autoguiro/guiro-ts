@@ -149,6 +149,8 @@ export interface Health {
   protocol: number;
   pid: number;
   fixture: boolean;
+  /** What the server offers beyond protocol 1: `"marks"`, `"record"`. Absent before guiro 0.3.0. */
+  features?: string[];
 }
 
 /** `POST /v1/selector` (contracts.md §10.3). */

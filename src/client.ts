@@ -2,6 +2,7 @@
 
 import { writeFile } from "node:fs/promises";
 import type { ChildProcess } from "node:child_process";
+import type { IncomingHttpHeaders } from "node:http";
 
 import { ensureBinary, type EnsureBinaryOptions } from "./binary.js";
 import {
@@ -13,9 +14,11 @@ import {
   resolveUrl,
   type AddressOptions,
 } from "./config.js";
-import { NotFoundError, NotRunningError, ProtocolMismatchError } from "./errors.js";
+import { asyncDispose } from "./dispose.js";
+import { makeError, NotFoundError, NotRunningError, ProtocolMismatchError } from "./errors.js";
 import { rawRequest, Transport } from "./http.js";
 import { PROTOCOL } from "./protocol.js";
+import { Recording, type RecordInfo, type RecordOptions } from "./record.js";
 import { spawnServer } from "./server.js";
 import type {
   ActionResult,
@@ -31,14 +34,6 @@ import type {
 } from "./types.js";
 import { VERSION } from "./version.js";
 
-// `await using` needs Symbol.asyncDispose; Node 18 does not have it yet. The
-// registered symbol is the one Node itself uses where it has it.
-const asyncDispose: typeof Symbol.asyncDispose =
-  (Symbol as { asyncDispose?: typeof Symbol.asyncDispose }).asyncDispose ??
-  (Symbol.for("nodejs.asyncDispose") as typeof Symbol.asyncDispose);
-if (!(Symbol as { asyncDispose?: symbol }).asyncDispose) {
-  Object.defineProperty(Symbol, "asyncDispose", { value: asyncDispose });
-}
 
 export interface ConnectOptions extends AddressOptions {
   /** Bearer token (else `GUIRO_TOKEN`, else the state file of a local port). */
@@ -98,6 +93,8 @@ export type ScreenshotTarget = { selector: string } | { app: string } | { screen
 export interface ScreenshotOptions extends TimeoutOptions {
   /** Also write the PNG to this file. */
   path?: string;
+  /** Draw the last action (click circle, element frame, keys plaque) into the picture. Needs guiro 0.3.0. */
+  marks?: boolean;
 }
 
 export interface WaitOptions extends TimeoutOptions {
@@ -228,6 +225,8 @@ export class Guiro {
   readonly pid: number;
   /** Whether the server answers from a recorded tree (`--fixture`). */
   readonly fixture: boolean;
+  /** What the server offers beyond protocol 1 (`health.features`): `"marks"`, `"record"`. Empty before guiro 0.3.0. */
+  readonly features: readonly string[];
   /** Whether `close()` stops the server: this client started it. */
   readonly ownsServer: boolean;
   /** The server's stderr log, when this client started it. */
@@ -247,6 +246,7 @@ export class Guiro {
     this.protocol = h.protocol;
     this.pid = h.pid;
     this.fixture = h.fixture;
+    this.features = h.features ?? [];
     this.timeout = timeout;
     this.own = own;
     this.ownsServer = own !== undefined;
@@ -262,6 +262,33 @@ export class Guiro {
   /** @internal */
   call<T>(method: "GET" | "POST", path: string, body?: object, serverTimeoutMs?: number): Promise<T> {
     return this.transport.call<T>(method, path, body, serverTimeoutMs);
+  }
+
+  /** @internal Like `call`, with the response headers. */
+  callFull<T>(
+    method: "GET" | "POST",
+    path: string,
+    body?: object,
+    serverTimeoutMs?: number,
+  ): Promise<{ value: T; headers: IncomingHttpHeaders }> {
+    return this.transport.callFull<T>(method, path, body, serverTimeoutMs);
+  }
+
+  /** Whether the server lists `feature` in `health.features`. */
+  supports(feature: string): boolean {
+    return this.features.includes(feature);
+  }
+
+  private requireFeature(feature: string, what: string): void {
+    if (this.supports(feature)) return;
+    throw makeError("unsupported", {
+      detail:
+        `${what} needs guiro >= 0.3.0; the server at ${this.url} is guiro ${this.version || "of an unknown version"} ` +
+        `and does not list "${feature}" in health.features`,
+      fix:
+        "install guiro >= 0.3.0 (the SDK downloads it by itself when it starts its own server; " +
+        "stop the old `guiro serve` or point GUIRO_BIN at a newer binary)",
+    });
   }
 
   private t(opts?: TimeoutOptions): number {
@@ -356,9 +383,36 @@ export class Guiro {
   /** PNG of an element, an application's window, or the screen. */
   async screenshot(target: ScreenshotTarget, opts: ScreenshotOptions = {}): Promise<Buffer> {
     const timeout = this.t(opts);
-    const png = await this.call<Buffer>("POST", "/v1/screenshot", { ...target, timeout_ms: timeout }, timeout);
+    const body: Record<string, unknown> = { ...target, timeout_ms: timeout };
+    if (opts.marks) {
+      this.requireFeature("marks", "a screenshot with marks");
+      body.marks = true;
+    }
+    const png = await this.call<Buffer>("POST", "/v1/screenshot", body, timeout);
     if (opts.path) await writeFile(opts.path, png);
     return png;
+  }
+
+  /**
+   * Record to an MP4 until `stop()`: an application (its window), a
+   * locator or a selector (that element), or the whole screen when `target`
+   * is absent. One recording per server. The first recording downloads
+   * Cisco's OpenH264 codec (about 1 MB). A server older than guiro 0.3.0 is
+   * an `UnsupportedError` with the fix, before any request.
+   */
+  async startRecording(target?: string | App | Locator, opts: RecordOptions = {}): Promise<Recording> {
+    this.requireFeature("record", "recording");
+    const timeout = this.t(opts);
+    const body: Record<string, unknown> = { timeout_ms: timeout };
+    if (target === undefined) body.screen = true;
+    else if (typeof target === "string") body.selector = target;
+    else if (target instanceof App) body.app = target.name;
+    else body.selector = target.selector;
+    if (opts.fps !== undefined) body.fps = opts.fps;
+    if (opts.marks !== undefined) body.marks = opts.marks;
+    if (opts.maxSeconds !== undefined) body.max_seconds = opts.maxSeconds;
+    const info = await this.call<RecordInfo>("POST", "/v1/record/start", body, timeout);
+    return new Recording(this, info, opts.path);
   }
 
   /** A stable selector for an element, for a test (id, then name, then path). */
@@ -490,6 +544,11 @@ export class App {
     return this.client.screenshot({ app: this.name }, opts);
   }
 
+  /** Record the application's window; see `Guiro.startRecording`. */
+  startRecording(opts: RecordOptions = {}): Promise<Recording> {
+    return this.client.startRecording(this, opts);
+  }
+
   /** Close the application (and the server of a top-level `launch`). */
   async close(opts: TimeoutOptions = {}): Promise<void> {
     if (this.closed) return;
@@ -617,6 +676,11 @@ export class Locator {
   /** PNG of the element. */
   screenshot(opts: ScreenshotOptions = {}): Promise<Buffer> {
     return this.client.screenshot({ selector: this.selector }, opts);
+  }
+
+  /** Record the one match of this locator; see `Guiro.startRecording`. */
+  startRecording(opts: RecordOptions = {}): Promise<Recording> {
+    return this.client.startRecording(this, opts);
   }
 
   toString(): string {

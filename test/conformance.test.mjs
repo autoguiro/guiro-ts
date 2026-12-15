@@ -3,7 +3,7 @@
 // SDK's own start(). Requests go through the SDK's transport (rawRequest).
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
@@ -45,6 +45,43 @@ function mismatch(expected, actual, path = "$") {
   return expected === actual ? undefined : `${path}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`;
 }
 
+/** Whether the server has what a case's `needs` names (the suite's README). */
+function hasNeed(need) {
+  if (need !== "video_encoder") return false;
+  const d = (process.env.GUIRO_DOWNLOAD ?? "").toLowerCase();
+  if (d !== "0" && d !== "false") return true; // the server downloads Cisco's OpenH264 at the first recording
+  const out = spawnSync(process.env.GUIRO_BIN, ["doctor", "--format", "json"], { encoding: "utf8", windowsHide: true });
+  try {
+    return JSON.parse(out.stdout).checks.some((c) => c.name === "video_encoder" && c.status === "ok");
+  } catch {
+    return false;
+  }
+}
+
+/** `prefix_hex`: two hex digits per byte, `??` is any byte. */
+function prefixMismatch(pattern, body) {
+  const want = pattern.match(/../g) ?? [];
+  if (body.length < want.length) return `the body has ${body.length} bytes, the prefix ${want.length}`;
+  for (const [i, w] of want.entries()) {
+    if (w !== "??" && body[i] !== parseInt(w, 16)) return `byte ${i} is ${body[i].toString(16)}, expected ${w}`;
+  }
+  return undefined;
+}
+
+/** `headers`: present and equal to a string (`"$any"`: any), or a number >= `min`. */
+function headerMismatch(expected, headers) {
+  for (const [name, rule] of Object.entries(expected)) {
+    const value = headers[name.toLowerCase()];
+    if (value === undefined) return `${name}: missing`;
+    if (rule !== null && typeof rule === "object") {
+      if (!(Number(value) >= rule.min)) return `${name}: ${value} is not a number >= ${rule.min}`;
+    } else if (rule !== "$any" && value !== rule) {
+      return `${name}: expected ${JSON.stringify(rule)}, got ${JSON.stringify(value)}`;
+    }
+  }
+  return undefined;
+}
+
 describe("conformance", () => {
   let client;
   let base;
@@ -68,7 +105,7 @@ describe("conformance", () => {
       }
       headers[k] = String(v).replaceAll("{port}", String(port));
     }
-    return rawRequest(base, { method: req.method, path: req.path, headers, body, timeoutMs: 15_000 });
+    return rawRequest(base, { method: req.method, path: req.path, headers, body, timeoutMs: 60_000 });
   };
 
   before(async () => {
@@ -109,7 +146,10 @@ describe("conformance", () => {
   });
 
   for (const c of suite.cases) {
-    test(c.name, async () => {
+    test(c.name, async (t) => {
+      for (const need of c.needs ?? []) {
+        if (!hasNeed(need)) return t.skip(`the server has no ${need}`);
+      }
       const reset = await send({ method: "POST", path: "/v1/fixture/reset" });
       assert.equal(reset.status, 200, "fixture/reset");
       for (const [i, step] of c.steps.entries()) {
@@ -120,6 +160,14 @@ describe("conformance", () => {
         if (exp.status !== undefined) assert.equal(res.status, exp.status, `${where}: status (body ${text.slice(0, 300)})`);
         if (exp.content_type !== undefined) {
           assert.ok(String(res.headers["content-type"]).startsWith(exp.content_type), `${where}: content-type ${res.headers["content-type"]}`);
+        }
+        if (exp.prefix_hex !== undefined) {
+          const m = prefixMismatch(exp.prefix_hex, res.body);
+          assert.equal(m, undefined, `${where}: ${m}`);
+        }
+        if (exp.headers !== undefined) {
+          const m = headerMismatch(exp.headers, res.headers);
+          assert.equal(m, undefined, `${where}: ${m}`);
         }
         if (exp.json !== undefined) {
           const m = mismatch(exp.json, JSON.parse(text));

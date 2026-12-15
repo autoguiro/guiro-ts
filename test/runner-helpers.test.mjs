@@ -94,7 +94,7 @@ describe("failure artifacts", () => {
     try {
       const app = new App(h, { pid: 4242, app: { role: "application", name: "sample-app" }, sources: ["a11y"], log: "" });
       const written = await captureFailure(app, "my test / case 1", dir);
-      assert.deepEqual(written.map((p) => p.slice(dir.length + 1)), ["my_test_case_1.png", "my_test_case_1.txt"]);
+      assert.deepEqual(written.map((p) => p.slice(dir.length + 1)), ["my_test_case_1.png", "my_test_case_1.tree.txt"]);
       assert.equal(readFileSync(written[0]).subarray(1, 4).toString(), "PNG");
       assert.match(readFileSync(written[1], "utf8"), /^application "sample-app".*\n {2}window "Sample Application"/);
 
@@ -108,7 +108,7 @@ describe("failure artifacts", () => {
         delete process.env.GUIRO_REPORT_DIR;
       }
       assert.ok(existsSync(join(dir, "wrapped.png")));
-      assert.ok(existsSync(join(dir, "wrapped.txt")));
+      assert.ok(existsSync(join(dir, "wrapped.tree.txt")));
     } finally {
       await h.close();
     }

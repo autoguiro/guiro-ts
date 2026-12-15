@@ -21,6 +21,7 @@ export {
   type TreeOptions,
   type WaitOptions,
 } from "./client.js";
+export { Recording, type RecordInfo, type RecordOptions } from "./record.js";
 export { ensureBinary, type EnsureBinaryOptions } from "./binary.js";
 export {
   AmbiguousError,

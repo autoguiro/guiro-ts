@@ -82,6 +82,36 @@ Jest's default hook timeout is 5 s; the first run may download guiro, so give
 Runnable examples: [`examples/`](examples/) — Vitest, Jest, `node:test` and a
 plain `.mjs` script.
 
+## Video and screenshots
+
+Needs guiro 0.3.0 or newer; an older server gives an `UnsupportedError` with `fix: install guiro >= 0.3.0`, before any request.
+
+```ts
+await using rec = await app.startRecording();   // the window of `app`; guiro.startRecording() records the screen
+await app.locator('button[name="Scan"]').invoke();
+// leaving the block ends the recording; to keep the file: `await rec.stop("out/scan.mp4")` (try/finally works too)
+const png = await app.screenshot({ marks: true }); // the window with the last action drawn in (also on guiro and locator)
+```
+
+`stop(path?)` writes an H.264 MP4 on the machine where the test runs and resolves to its path; `stopBytes()` returns the
+bytes. Options: `{ fps, marks, maxSeconds, path }`. The first recording downloads Cisco's OpenH264 codec (about 1 MB) once
+into the guiro cache (`GUIRO_DOWNLOAD=0` forbids it). *OpenH264 Video Codec provided by Cisco Systems, Inc.*: the
+library is Cisco's, under Cisco's licence; guiro does not ship it.
+
+In a test run, set `video` in `useApp(…, { video })` or `GUIRO_VIDEO` to `off` (the default), `on` or `retain-on-failure`:
+
+```
+GUIRO_VIDEO=retain-on-failure npx vitest run
+```
+
+Each test is recorded from its start to its end. A failed test leaves `<test>.mp4`, `<test>.png` (the window, with the
+marks of the last action) and `<test>.tree.txt` in `guiro-report/` (`GUIRO_REPORT_DIR`); a passing test keeps its video only
+with `on`. On Vitest this is automatic. Jest and node:test hooks do not know whether the test failed, so there wrap the
+test body, as for the other failure artifacts: `test("x", withArtifacts(app, "x", async () => { … }, { video: "retain-on-failure" }))`
+(with an `AppFixture` from `useApp`, `withArtifacts(fixture, …)` takes its settings from the fixture). A recording that
+cannot start is a message on stderr and never fails the test. `examples/vitest/video-on-failure.test.ts` fails on purpose to
+show the files.
+
 ## Writing a test (with or without an AI)
 
 The guide [Writing a GUI test](https://github.com/autoguiro/guiro/blob/master/docs/testing.md) is the short version of everything
@@ -130,17 +160,21 @@ import { connect, ensureBinary, isRunning, launch, start } from "@autoguiro/guir
 
 **`Guiro`** (the client): `apps()`, `launch(command, {args, env, cwd, probe, cdp, timeout})`,
 `tree({selector, depth, all, source, format})`, `find(selector)`, `inspect(selector | {at} | {focused: true})`,
-`wait(selector, {state, gone, timeout})`, `screenshot({selector} | {app} | {screen: true}, {path})`,
-`doctor(app?)`, `selectorFor(target)`, `locator(selector)`, `type(text)`, `press(chord)`,
-`resetFixture()`, `close()`. `await using h = await start()` closes it at the end of the block.
+`wait(selector, {state, gone, timeout})`, `screenshot({selector} | {app} | {screen: true}, {path, marks})`,
+`startRecording(selector | app | locator | nothing for the screen, {fps, marks, maxSeconds, path})`,
+`supports(feature)`, `features`, `doctor(app?)`, `selectorFor(target)`, `locator(selector)`, `type(text)`,
+`press(chord)`, `resetFixture()`, `close()`. `await using h = await start()` closes it at the end of the block.
 
 **`App`**: `pid`, `name`, `locator(selector)` (scoped to `application[pid="N"]`), `tree()`,
-`screenshot()`, `close()`.
+`screenshot({marks})`, `startRecording()`, `close()`.
+
+**`Recording`**: `id`, `width`, `height`, `fps`, `stop(path?)` (the MP4 on this machine; resolves to its path),
+`stopBytes()`, and after the stop `frames`, `dropped`, `durationMs`, `truncated`. `await using` ends it.
 
 **`Locator`** — lazy: the selector is looked up on every call, with auto-wait:
 `invoke`, `click({button, count})`, `type(text)`, `press(chord)`, `setValue(v)`, `toggle`,
 `focus`, `select`, `expand`, `collapse`, `scrollIntoView`, `wait({state})`, `waitGone()`,
-`exists()`, `count()`, `all()`, `inspect()`, `text()` (`value`, else `name`), `screenshot()`,
+`exists()`, `count()`, `all()`, `inspect()`, `text()` (`value`, else `name`), `screenshot({marks})`, `startRecording()`,
 `locator(sub)` (`<this> >> <sub>`). Every action takes `timeout` and `noFallback`.
 
 Selectors, roles, states and the JSON of nodes are guiro's:

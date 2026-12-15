@@ -80,7 +80,7 @@ export class Transport {
   ) {}
 
   private headers(json: boolean): Record<string, string> {
-    const h: Record<string, string> = { Accept: "application/json, image/png" };
+    const h: Record<string, string> = { Accept: "application/json, image/png, video/mp4" };
     if (json) h["Content-Type"] = "application/json";
     if (this.token) h["Authorization"] = `Bearer ${this.token}`;
     return h;
@@ -89,6 +89,16 @@ export class Transport {
   /** Send a request; a 2xx JSON answer is parsed, an error body thrown as its
    * error type, a PNG answer returned as a Buffer. */
   async call<T>(method: "GET" | "POST", path: string, body?: object, serverTimeoutMs?: number): Promise<T> {
+    return (await this.callFull<T>(method, path, body, serverTimeoutMs)).value;
+  }
+
+  /** Like `call`, with the headers of the answer too (the recording's `X-Guiro-*`). */
+  async callFull<T>(
+    method: "GET" | "POST",
+    path: string,
+    body?: object,
+    serverTimeoutMs?: number,
+  ): Promise<{ value: T; headers: IncomingHttpHeaders }> {
     let res: RawResponse;
     try {
       res = await rawRequest(this.url, {
@@ -103,8 +113,8 @@ export class Transport {
     }
     const type = String(res.headers["content-type"] ?? "");
     if (res.status >= 200 && res.status < 300) {
-      if (type.startsWith("image/png")) return res.body as T;
-      return parseJson(res.body, res.status) as T;
+      if (type.startsWith("image/png") || type.startsWith("video/mp4")) return { value: res.body as T, headers: res.headers };
+      return { value: parseJson(res.body, res.status) as T, headers: res.headers };
     }
     const parsed = tryParse(res.body);
     if (isErrorBody(parsed)) throw errorFromBody(parsed, res.status);
